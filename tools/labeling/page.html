@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dance check</title>
+<!--
+  page.html: the blind labelling page, served by label_server.py.
+
+  The choreographer watches each move of each learner beside his own reference video and says
+  what HE sees. This page must never show, mention or hint at anything the grader produced:
+  it reads only /session.json (move boundaries from his own marks, learner ids) and /labels
+  (his own earlier answers). One file, no libraries, no requests to anywhere but this server.
+
+  Answers are kept in `doc` in exactly the shape that is saved:
+    {"learners": {"L1": {"orientation": "mirror"|"same"|"unsure"|null,
+                         "moves": {"1": {"position": "right"|"wrong"|"missing"|null,
+                                         "timing": "on_time"|"late"|"early"|null,
+                                         "parts": [...], "added_after": false, "added_note": "",
+                                         "unsure": false, "note": "", "at": "<ISO time>"}}}}}
+  Every change is sent to the server at once (POST /labels, the whole document).
+-->
+<style>
+  :root {
+    --bg: #f3f3f0; --card: #ffffff; --ink: #1b1b1b; --muted: #63635e; --line: #d3d3cd;
+    --accent: #1d4fc4; --accent-soft: #e6ecfb; --warn: #b3261e; --warn-soft: #fde9e7; --top: 52px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--ink); font: 16px/1.4 "Segoe UI", system-ui, -apple-system, Arial, sans-serif; }
+  button, input { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+  kbd { display: inline-block; min-width: 1.5em; padding: 0 .35em; margin-right: .45em; border: 1px solid currentColor; border-radius: 4px;
+        font: 600 .8em/1.45 "Segoe UI", system-ui, Arial, sans-serif; text-align: center; opacity: .7; }
+
+  /* ---- top bar ---- */
+  header { position: sticky; top: 0; z-index: 10; height: var(--top); display: flex; align-items: center; gap: 18px; padding: 0 14px;
+           background: #26262a; color: #f2f2f2; white-space: nowrap; }
+  header .brand { font-weight: 600; }
+  header .brand span { font-weight: 400; opacity: .7; margin-left: 6px; }
+  .switch { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+  #learnerLabel { min-width: 150px; text-align: center; font-weight: 600; font-size: 17px; }
+  #learnerLabel small { font-weight: 400; opacity: .7; margin-left: 6px; }
+  header .btn { background: #3a3a40; border: 1px solid #5a5a62; color: #fff; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  header .btn:hover:not(:disabled) { background: #4a4a52; }
+  header .btn:disabled { opacity: .35; cursor: default; }
+  header .btn.go { background: var(--accent); border-color: #7f9fe8; }
+  #progress { font-weight: 600; padding: 4px 12px; border-radius: 999px; background: #3a3a40; }
+  #overall { opacity: .75; font-size: 14px; margin-right: auto; }
+  .status { min-width: 150px; text-align: center; font-weight: 600; font-size: 14px; padding: 5px 12px; border-radius: 6px; }
+  .status.ok { background: #33443a; color: #d9f2e0; }
+  .status.busy { background: #45453a; color: #f3efcf; }
+  .status.bad { background: var(--warn); color: #fff; }
+  #notSavedBar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; background: var(--warn); color: #fff; padding: 9px 14px; font-weight: 600; text-align: center; }
+
+  /* ---- layout: video on the left (stays put), moves on the right (scroll) ---- */
+  main { display: grid; grid-template-columns: minmax(0, 1fr) clamp(520px, 44vw, 720px); height: calc(100vh - var(--top)); }
+  .stage { padding: 12px 12px 8px; overflow: auto; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .stageInner { width: min(100%, calc((100vh - var(--top) - 146px) * var(--ar, 1.0576))); min-width: 300px; }
+  .videoBox { position: relative; background: #111; border-radius: 6px; overflow: hidden; line-height: 0; }
+  video { width: 100%; height: auto; display: block; cursor: pointer; }
+  .bigPlay { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 14px 28px; font-size: 22px; font-weight: 600;
+             line-height: 1.2; color: #fff; background: rgba(29, 79, 196, .92); border: 2px solid #fff; border-radius: 10px; cursor: pointer; }
+  .videoMsg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px; text-align: center;
+              line-height: 1.4; color: #fff; background: rgba(0, 0, 0, .75); }
+  .timeline { position: relative; height: 28px; margin-top: 6px; background: #e2e2dd; border-radius: 4px; overflow: hidden; cursor: pointer; }
+  .timeline .seg { position: absolute; top: 0; bottom: 0; border-left: 1px solid #9a9a94; font-size: 11px; line-height: 28px; text-align: center;
+                   color: #44443f; user-select: none; }
+  .timeline .seg.judged { background: #c9c9c2; }
+  .timeline .seg.cur { background: var(--accent); color: #fff; font-weight: 700; }
+  .timeline .nofilm { position: absolute; top: 0; bottom: 0; pointer-events: none;
+                      background: repeating-linear-gradient(45deg, rgba(0,0,0,.28) 0 3px, transparent 3px 7px); }
+  .timeline .head { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #e5484d; pointer-events: none; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
+  .controls .btn { background: var(--card); border: 1px solid #a9a9a3; border-radius: 6px; padding: 7px 11px; cursor: pointer; min-height: 38px; }
+  .controls .btn:hover { background: #ecece7; }
+  .controls .btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .controls #play { min-width: 128px; font-weight: 600; }
+  .controls .group { display: inline-flex; }
+  .controls .group .btn { border-radius: 0; margin-left: -1px; }
+  .controls .group .btn:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+  .controls .group .btn:last-child { border-radius: 0 6px 6px 0; }
+  .controls label { display: inline-flex; align-items: center; gap: 5px; padding: 7px 8px; cursor: pointer; user-select: none; }
+  .controls input[type=checkbox], .row input[type=checkbox] { width: 18px; height: 18px; margin: 0; }
+  .hint { color: var(--muted); font-size: 13px; text-align: center; max-width: 760px; }
+  .hint b { color: var(--ink); font-weight: 600; }
+
+  .panel { overflow-y: auto; padding: 12px 14px 55vh 6px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin-bottom: 10px; }
+  .intro { color: var(--muted); font-size: 14px; margin: 0 2px 6px; }
+  .autoNext { display: flex; align-items: center; gap: 7px; margin: 0 2px 10px; font-size: 14px; cursor: pointer; user-select: none; }
+  .autoNext input { width: 17px; height: 17px; margin: 0; }
+  .orient.todo { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .orient.flash { animation: flash 1.2s ease-out 1; }
+  @keyframes flash { 0%, 60% { box-shadow: 0 0 0 5px rgba(29, 79, 196, .45); } 100% { box-shadow: 0 0 0 2px var(--accent-soft); } }
+  .orient .q { font-weight: 600; margin-bottom: 8px; }
+  .orient .sub { color: var(--muted); font-size: 13px; margin-top: 8px; }
+  .choices { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ans { flex: 1 1 0; min-width: 120px; min-height: 46px; padding: 8px 10px; font-size: 17px; font-weight: 600; background: var(--card);
+         border: 2px solid #8f8f89; border-radius: 8px; cursor: pointer; }
+  .ans:hover:not(:disabled) { background: var(--accent-soft); border-color: var(--accent); }
+  .ans.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .ans:disabled { opacity: .35; cursor: default; }
+  .chip { padding: 6px 13px; font-size: 15px; background: var(--card); border: 1.5px solid #8f8f89; border-radius: 999px; cursor: pointer; }
+  .chip:hover { background: var(--accent-soft); border-color: var(--accent); }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .row { background: var(--card); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 6px; scroll-margin: 10px; }
+  .row.closed { display: flex; align-items: center; gap: 12px; padding: 8px 14px; cursor: pointer; }
+  .row.closed:hover { border-color: var(--accent); background: #fafaff; }
+  .row .num { font-weight: 700; min-width: 76px; }
+  .row .sum { flex: 1; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .row .sum .said { color: var(--ink); }
+  .row .mark { width: 22px; text-align: center; font-weight: 700; color: var(--accent); }
+  .badge { font-size: 12.5px; padding: 1px 8px; border-radius: 999px; background: #ecece7; color: #44443f; border: 1px solid #cfcfc8; }
+  .row.open { border: 2px solid var(--accent); padding: 12px 14px 12px; }
+  .row.open .headline { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+  .row.open .headline .num { font-size: 19px; }
+  .row.open .headline .when { color: var(--muted); font-size: 13px; flex: 1; }
+  .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 10px 0 5px; }
+  .label small { font-weight: 400; letter-spacing: 0; text-transform: none; font-size: 13px; margin-left: 6px; }
+  .film { background: #f4f1e4; border: 1px solid #d9d2ae; border-radius: 6px; padding: 6px 10px; font-size: 14px; margin: 4px 0 2px; }
+  .toggle { padding: 6px 12px; font-size: 15px; background: var(--card); border: 1.5px solid #8f8f89; border-radius: 6px; cursor: pointer; }
+  .toggle:hover { background: var(--accent-soft); border-color: var(--accent); }
+  .toggle.on { background: #3a3a40; border-color: #3a3a40; color: #fff; }
+  .text { width: 100%; padding: 8px 10px; border: 1px solid #a9a9a3; border-radius: 6px; background: #fff; }
+  .text:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+  .extra { display: flex; align-items: center; gap: 8px; margin-top: 12px; cursor: pointer; user-select: none; }
+  .foot { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+  .foot .tip { flex: 1; color: var(--muted); font-size: 13px; }
+  .next { padding: 8px 16px; font-weight: 600; background: var(--card); border: 2px solid var(--accent); color: var(--accent); border-radius: 8px; cursor: pointer; }
+  .next:hover, .next.strong { background: var(--accent); color: #fff; }
+  .next.strong kbd { opacity: .85; }
+  .done { border: 2px solid var(--accent); background: var(--accent-soft); font-weight: 600; display: flex; align-items: center; gap: 14px; }
+  .done span { flex: 1; }
+
+  .startNote { max-width: 640px; margin: 60px auto; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 22px; }
+  .startNote code { display: block; margin: 8px 0; padding: 8px 10px; background: #f1f1ee; border-radius: 6px; font-size: 14px; }
+  #fatal { max-width: 640px; margin: 60px auto; background: var(--card); border: 2px solid var(--warn); border-radius: 10px; padding: 22px 26px; }
+  #fatal h2 { margin: 0 0 8px; }
+  #fatal pre { background: #f1f1ee; padding: 10px 12px; border-radius: 6px; white-space: pre-wrap; font-size: 14px; }
+  #fatal button { padding: 8px 18px; font-weight: 600; border: 2px solid var(--accent); background: var(--accent); color: #fff; border-radius: 8px; cursor: pointer; }
+
+  /* ---- narrow windows: video on top (stays in view), moves below ---- */
+  @media (max-width: 1000px) {
+    main { display: block; height: auto; }
+    .stage { position: sticky; top: var(--top); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); overflow: visible; }
+    .stageInner { width: min(100%, calc(42vh * var(--ar, 1.0576))); }
+    .hint { display: none; }
+    .panel { overflow: visible; padding: 12px 12px 40px; }
+    .row { scroll-margin-top: calc(var(--top) + 42vh + 130px); }
+    header { gap: 10px; }
+    #overall, header .brand span { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">Dance check<span id="danceName"></span></div>
+  <div class="switch">
+    <button class="btn" id="prevLearner" title="Go to the previous learner">&#9664; Previous</button>
+    <div id="learnerLabel">Learner</div>
+    <button class="btn" id="nextLearner" title="Go to the next learner">Next &#9654;</button>
+  </div>
+  <div id="progress" title="Moves judged for this learner">&ndash;</div>
+  <div id="overall"></div>
+  <div id="saveStatus" class="status busy">Loading&hellip;</div>
+</header>
+<div id="notSavedBar" hidden>Your latest answers are NOT saved yet. Is the server window still open? Keep this page open: it keeps trying and will save as soon as it can.</div>
+
+<!-- Seen only if the script below never runs, for example when this file is opened in a preview instead of through the server. -->
+<div id="startNote" class="startNote">
+  <b>Nothing to see here yet.</b> This page only works through its small server. In the project folder, run
+  <code>.venv\Scripts\python.exe tools\labeling\label_server.py dance1</code> and open the address it prints in your browser.
+</div>
+
+<div id="fatal" hidden>
+  <h2 id="fatalTitle"></h2>
+  <p id="fatalText"></p>
+  <pre id="fatalMore" hidden></pre>
+  <button id="fatalReload">Try again</button>
+</div>
+
+<main id="app" hidden>
+  <section class="stage">
+    <div class="stageInner" id="stageInner">
+      <div class="videoBox">
+        <video id="video" playsinline preload="auto"></video>
+        <button class="bigPlay" id="bigPlay" hidden>&#9654; Play</button>
+        <div class="videoMsg" id="videoMsg" hidden></div>
+      </div>
+      <div class="timeline" id="timeline" title="Click a number to watch that move"></div>
+    </div>
+    <div class="controls">
+      <button class="btn" id="play" title="Play or pause (Space)"><kbd>Space</kbd><span id="playText">Play</span></button>
+      <span class="group">
+        <button class="btn" id="back" title="One frame back (Left arrow)"><kbd>&larr;</kbd>Frame</button>
+        <button class="btn" id="fwd" title="One frame forward (Right arrow)">Frame<kbd style="margin:0 0 0 .45em">&rarr;</kbd></button>
+      </span>
+      <span class="group" id="speeds" title="Speed (S changes it)">
+        <button class="btn" data-rate="1">1x</button>
+        <button class="btn" data-rate="0.5">0.5x</button>
+        <button class="btn" data-rate="0.25">0.25x</button>
+      </span>
+      <label title="Repeat the chosen move over and over"><input type="checkbox" id="loop" checked> Loop</label>
+      <label title="The reference video's music"><input type="checkbox" id="sound" checked> Sound</label>
+    </div>
+    <div class="hint">
+      Keys: <b>&uarr; &darr;</b> move &middot; <b>Space</b> play &middot; <b>&larr; &rarr;</b> frame &middot; <b>S</b> speed &middot;
+      <b>1 2 3</b> position &middot; <b>4 5 6</b> timing &middot; <b>U</b> not sure &middot; <b>Enter</b> next unanswered
+    </div>
+  </section>
+
+  <section class="panel" id="panel">
+    <p class="intro">For every move, say what <b>you</b> see: did the learner get the position right, and was it on time? Answers are saved as you go, so you can stop at any moment and continue later.</p>
+    <label class="autoNext" title="After you answer a move, go to the next one that has no answer yet"><input type="checkbox" id="auto" checked> After an answer, go to the next move by itself</label>
+    <div class="card orient" id="orientCard">
+      <div class="q">Is this learner dancing as your mirror image, or with the same arms and legs as you?</div>
+      <div class="choices" id="orientChoices"></div>
+      <div class="sub">Go by what you see in this video. Same side: when your arm on one side of your picture goes up, the learner's arm on that same side of their picture goes up. Mirror image: theirs goes up on the opposite side.</div>
+    </div>
+    <div id="moves"></div>
+    <div class="card done" id="doneBox" hidden></div>
+  </section>
+</main>
+
+<script>
+(() => {
+'use strict';
+
+// ---------------------------------------------------------------------------------------
+// What can be answered
+// ---------------------------------------------------------------------------------------
+const POSITIONS = [['right', 'Right', 1], ['wrong', 'Wrong', 2], ['missing', 'Did not do it', 3]];
+const TIMINGS = [['on_time', 'On time', 4], ['late', 'Late', 5], ['early', 'Early', 6]];
+const PARTS = [['left arm', 'Left arm'], ['right arm', 'Right arm'], ['left leg', 'Left leg'], ['right leg', 'Right leg'], ['other', 'Body / other']];
+const ORIENTATIONS = [['mirror', 'Mirror image'], ['same', 'Same side as me'], ['unsure', "Can't tell"]];
+const SAY = Object.fromEntries([...POSITIONS, ...TIMINGS, ...PARTS].map(x => [x[0], x[1]]));
+const RATES = [1, 0.5, 0.25];
+const PAD = 0.25;          // s shown before a move's start and after its end
+const HOLD_MS = 300;       // a short stop at the end of each loop, so the eye can tell where the move ends
+const ADVANCE_MS = 350;    // long enough to see the answer light up before the next move comes
+const ROW_AT = 104;        // px from the top of the list to the open move (room for the two moves before it)
+
+const $ = id => document.getElementById(id);
+const video = $('video');
+
+// ---------------------------------------------------------------------------------------
+// State
+// ---------------------------------------------------------------------------------------
+let session = null;                 // from /session.json
+let doc = { learners: {} };         // the answers, in the shape that is saved
+let li = 0, mi = 0;                 // which learner and which move (index into session.moves) is on screen
+let ready = false;                  // true once the saved answers are loaded: nothing may be changed before that
+let fps = 30, duration = 0;
+let wantPlaying = false, hold = null, advanceTimer = null, started = false, rate = 1, loadToken = 0;
+
+const learner = () => session.learners[li];
+const move = () => session.moves[mi];
+
+function stateOf(id) {                                   // one learner's answers (made if not there yet)
+  let s = doc.learners[id];
+  if (!s || typeof s !== 'object' || Array.isArray(s)) s = doc.learners[id] = {};
+  if (!('orientation' in s)) s.orientation = null;
+  if (!s.moves || typeof s.moves !== 'object' || Array.isArray(s.moves)) s.moves = {};
+  return s;
+}
+function answer(id, number, create) {                    // one move's answers; made only when something is about to be set
+  const moves = stateOf(id).moves;
+  let m = moves[number];
+  if (!m && create) m = moves[number] = {};
+  if (m) {
+    const blank = { position: null, timing: null, parts: [], added_after: false, added_note: '', unsure: false, note: '', at: null };
+    for (const k in blank) if (!(k in m) || (k === 'parts' && !Array.isArray(m.parts))) m[k] = blank[k];
+  }
+  return m || null;
+}
+const judged = m => !!m && (m.position === 'missing' || ((m.position === 'right' || m.position === 'wrong') && !!m.timing));
+
+function onFilm(l, mv) {                                 // how much of a move the learner's own video shows (0 to 1)
+  const c = l.video_covers;
+  if (!Array.isArray(c)) return 1;
+  return Math.max(0, Math.min(mv.end, c[1]) - Math.max(mv.start, c[0])) / Math.max(mv.end - mv.start, 1e-6);
+}
+const canJudge = (l, mv) => onFilm(l, mv) >= 0.5;        // a move that is mostly not on the learner's video cannot be judged
+const toJudge = l => session.moves.filter(mv => canJudge(l, mv));
+const judgedCount = l => toJudge(l).filter(mv => judged(answer(l.id, mv.move))).length;
+const complete = l => judgedCount(l) === toJudge(l).length && stateOf(l.id).orientation != null;
+
+function nextOpen(from) {                                // index of the next move without an answer, looking forward then round; null if none
+  const n = session.moves.length, l = learner();
+  for (let step = 1; step <= n; step++) {
+    const i = (from + step) % n;
+    if (canJudge(l, session.moves[i]) && !judged(answer(l.id, session.moves[i].move))) return i;
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------------------------------
+// Saving: every change goes to the server at once; the status in the corner always says how that went
+// ---------------------------------------------------------------------------------------
+let dirty = false, saving = false, failed = false, saveTimer = null;
+
+function showSaveStatus() {
+  const el = $('saveStatus');
+  if (failed) { el.className = 'status bad'; el.textContent = 'Not saved, retrying'; }
+  else if (dirty || saving) { el.className = 'status busy'; el.textContent = 'Saving…'; }
+  else { el.className = 'status ok'; el.textContent = 'Saved'; }
+  $('notSavedBar').hidden = !failed;
+}
+function save(delay) {
+  if (!ready) return;
+  dirty = true;
+  showSaveStatus();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flush, delay || 0);
+}
+async function flush() {
+  clearTimeout(saveTimer); saveTimer = null;
+  if (saving || !dirty || !ready) return;
+  saving = true; dirty = false;
+  showSaveStatus();
+  try {
+    const r = await fetch('/labels', { method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store', keepalive: true,
+                                       body: JSON.stringify({ learners: doc.learners }) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    failed = false;
+  } catch (e) {
+    failed = true; dirty = true;
+  }
+  saving = false;
+  showSaveStatus();
+  if (dirty && !saveTimer) saveTimer = setTimeout(flush, failed ? 2000 : 0);
+}
+window.addEventListener('beforeunload', e => {           // leaving with something unsaved: ask first
+  if (dirty || saving || failed) { e.preventDefault(); e.returnValue = ''; }
+});
+window.addEventListener('pagehide', () => {
+  if (ready && dirty) navigator.sendBeacon('/labels', new Blob([JSON.stringify({ learners: doc.learners })], { type: 'application/json' }));
+});
+
+// ---------------------------------------------------------------------------------------
+// The video: play one move over and over, step by frames
+// ---------------------------------------------------------------------------------------
+function segment() {                                     // the stretch of video that belongs to the chosen move
+  const mv = move();
+  return { start: Math.max(0, mv.start - PAD), end: Math.min(duration, mv.end + PAD) };
+}
+function seek(t) {                                       // jump to the middle of the frame that holds time t
+  const last = Math.max(0, Math.round(duration * fps) - 1);
+  const n = Math.max(0, Math.min(last, Math.floor(t * fps + 1e-6)));
+  video.currentTime = (n + 0.5) / fps;
+}
+function clearHold() { clearTimeout(hold); hold = null; }
+function cancelAdvance() { clearTimeout(advanceTimer); advanceTimer = null; }
+function showPlay() {
+  $('playText').textContent = wantPlaying ? 'Pause' : 'Play';
+  $('bigPlay').hidden = started || wantPlaying;
+}
+function startPlaying() {
+  if (!duration) return;
+  clearHold();
+  const s = segment(), t = video.currentTime, on = $('loop').checked;
+  if (on ? (t < s.start - 0.05 || t >= s.end - 0.05) : (video.ended || t >= duration - 0.05)) seek(s.start);
+  wantPlaying = true; started = true;
+  showPlay();
+  const p = video.play();
+  if (p && p.catch) p.catch(err => {
+    if (err && err.name === 'NotAllowedError') { wantPlaying = false; started = false; showPlay(); }   // the browser wants a click first
+  });
+}
+function stopPlaying() {
+  clearHold();
+  wantPlaying = false;
+  video.pause();
+  showPlay();
+}
+function loopBack() {                                    // end of the move reached: stop a moment, then play it again
+  if (hold) return;
+  const s = segment();
+  video.pause();
+  hold = setTimeout(() => {
+    hold = null;
+    if (!wantPlaying) return;
+    seek(s.start);
+    const p = video.play();
+    if (p && p.catch) p.catch(() => {});
+  }, HOLD_MS);
+}
+function step(by) {                                      // one frame back or forward
+  if (!duration) return;
+  stopPlaying();
+  seek((Math.floor(video.currentTime * fps + 1e-6) + by + 0.5) / fps);
+}
+function setRate(r) {
+  rate = r;
+  video.defaultPlaybackRate = r; video.playbackRate = r;
+  for (const b of $('speeds').children) b.classList.toggle('on', Number(b.dataset.rate) === r);
+}
+function everyFrame() {                                  // runs all the time: moves the red line, and closes the loop
+  requestAnimationFrame(everyFrame);
+  if (!session || !duration) return;
+  const t = video.currentTime;
+  const head = $('timeline').querySelector('.head');
+  if (head) head.style.left = Math.min(100, t / duration * 100) + '%';
+  if (wantPlaying && !hold && $('loop').checked && t >= segment().end) loopBack();
+}
+video.addEventListener('ended', () => {
+  if (wantPlaying && $('loop').checked) loopBack();
+  else { wantPlaying = false; showPlay(); }
+});
+video.addEventListener('pause', () => {                  // paused by something other than this page's own buttons
+  if (wantPlaying && !hold && video.paused && !video.ended) { wantPlaying = false; showPlay(); }
+});
+video.addEventListener('error', () => {
+  $('videoMsg').textContent = 'The video for this learner could not be loaded. Check that the server window is still open, then reload this page.';
+  $('videoMsg').hidden = false;
+});
+
+// ---------------------------------------------------------------------------------------
+// Moving around: which learner, which move
+// ---------------------------------------------------------------------------------------
+function placeRow() {                                    // keep the open move at the same height in the list, so its buttons do not jump about
+  const panel = $('panel'), row = $('moves').querySelector('.row.open');
+  if (!row) return;
+  if (getComputedStyle(panel).overflowY !== 'auto') return row.scrollIntoView({ block: 'nearest' });    // narrow window: the whole page scrolls
+  const top = row.getBoundingClientRect().top - panel.getBoundingClientRect().top + panel.scrollTop;
+  panel.scrollTop = mi === 0 ? 0 : Math.max(0, top - ROW_AT);
+}
+function selectMove(i, play) {
+  cancelAdvance();
+  mi = Math.max(0, Math.min(session.moves.length - 1, i));
+  clearHold();
+  render();
+  placeRow();
+  if (!duration) return;
+  seek(segment().start);
+  if (play) startPlaying(); else stopPlaying();
+}
+function showLearner(i, play) {
+  cancelAdvance();
+  li = Math.max(0, Math.min(session.learners.length - 1, i));
+  const l = learner(), token = ++loadToken;
+  stopPlaying();
+  duration = 0;
+  const first = session.moves.findIndex(mv => canJudge(l, mv) && !judged(answer(l.id, mv.move)));
+  mi = first < 0 ? 0 : first;
+  $('videoMsg').hidden = true;
+  render();
+  $('panel').scrollTop = 0;
+  video.addEventListener('loadedmetadata', () => {
+    if (token !== loadToken) return;
+    duration = Math.min(session.clip_duration || Infinity, isFinite(video.duration) ? video.duration : Infinity);
+    if (video.videoWidth && video.videoHeight) $('stageInner').style.setProperty('--ar', (video.videoWidth / video.videoHeight).toFixed(4));
+    setRate(rate);
+    video.muted = !$('sound').checked;
+    render();
+    selectMove(mi, play);
+  }, { once: true });
+  video.src = '/video/' + encodeURIComponent(l.video) + '?v=' + encodeURIComponent(l.rendered_at || '');
+  video.load();
+}
+function goNext() {                                      // Enter: the next move without an answer
+  const i = nextOpen(mi);
+  if (i !== null) return selectMove(i, true);
+  render();
+  const l = learner();
+  if (judgedCount(l) === toJudge(l).length && stateOf(l.id).orientation == null) return pointAtQuestion();
+  $('doneBox').scrollIntoView({ block: 'nearest' });
+}
+function pointAtQuestion() {
+  const card = $('orientCard');
+  $('panel').scrollTop = 0;
+  card.scrollIntoView({ block: 'nearest' });
+  card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
+}
+
+// ---------------------------------------------------------------------------------------
+// Answering
+// ---------------------------------------------------------------------------------------
+function change(fn, from) {                              // apply one change to the chosen move, save it, show it
+  if (!ready) return;
+  const l = learner(), m = answer(l.id, move().move, true), was = judged(m);
+  fn(m);
+  m.at = new Date().toISOString();
+  save();
+  render();
+  // Go on to the next move once this one has both answers. Not after "Wrong": that one asks for more
+  // (which part), so the judge moves on himself with Enter.
+  cancelAdvance();
+  if (from === 'answer' && $('auto').checked && !was && judged(m) && m.position !== 'wrong') {
+    const who = li, at = mi;
+    advanceTimer = setTimeout(() => {
+      advanceTimer = null;
+      if (li !== who || mi !== at || typing(document.activeElement)) return;
+      goNext();
+    }, ADVANCE_MS);
+  }
+}
+// Clicking the chosen answer again takes it back. A key only ever sets an answer, so that a
+// key pressed twice by accident cannot wipe one out.
+function setPosition(value, byKey) {
+  const now = answer(learner().id, move().move);
+  if (byKey && now && now.position === value) return;
+  change(m => {
+    m.position = m.position === value ? null : value;
+    if (m.position === 'missing') m.timing = null;         // a move that was not done has no timing
+    if (m.position !== 'wrong') m.parts = [];
+  }, 'answer');
+}
+function setTiming(value, byKey) {
+  const now = answer(learner().id, move().move);
+  if (now && (now.position === 'missing' || (byKey && now.timing === value))) return;
+  change(m => { m.timing = m.timing === value ? null : value; }, 'answer');
+}
+function togglePart(part) {
+  change(m => { m.parts = m.parts.includes(part) ? m.parts.filter(p => p !== part) : PARTS.map(p => p[0]).filter(p => p === part || m.parts.includes(p)); });
+}
+function toggleUnsure() { change(m => { m.unsure = !m.unsure; }); }
+function setOrientation(value) {
+  if (!ready) return;
+  const s = stateOf(learner().id);
+  s.orientation = s.orientation === value ? null : value;
+  save();
+  render();
+}
+function typed(field, value, done) {                     // a note being typed: keep it and save shortly, without redrawing under the cursor
+  if (!ready) return;
+  const m = answer(learner().id, move().move, true);
+  if (m[field] === value && !done) return;
+  if (m[field] !== value) { m[field] = value; m.at = new Date().toISOString(); dirty = true; }
+  if (dirty) save(done ? 0 : 500);
+}
+const typing = el => !!el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && el.type === 'text'));
+
+// ---------------------------------------------------------------------------------------
+// Drawing
+// ---------------------------------------------------------------------------------------
+function el(tag, attrs, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') n.className = v;
+    else if (k === 'text') n.textContent = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else if (k in n) n[k] = v;
+    else n.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) n.append(kid);
+  return n;
+}
+const key = k => el('kbd', { text: String(k) });
+const seconds = t => t.toFixed(2) + ' s';
+
+function summary(l, mv, m) {                             // a closed row: what was answered, in a few words
+  const out = [];
+  if (m && m.position) {
+    let said = SAY[m.position];
+    if (m.position === 'wrong' && m.parts.length) said += ' (' + m.parts.map(p => SAY[p].toLowerCase()).join(', ') + ')';
+    if (m.position !== 'missing') said += ' · ' + (m.timing ? SAY[m.timing] : 'timing?');
+    out.push(el('span', { class: 'said', text: said }));
+  } else if (m && m.timing) {
+    out.push(el('span', { class: 'said', text: 'position? · ' + SAY[m.timing] }));
+  }
+  if (m && m.added_after) out.push(el('span', { class: 'badge', text: '+ extra move after' }));
+  if (m && m.unsure) out.push(el('span', { class: 'badge', text: 'not sure' }));
+  if (m && m.note) out.push(el('span', { class: 'badge', text: 'note' }));
+  if (!canJudge(l, mv)) out.push(el('span', { class: 'badge', text: "not on the learner's video" }));
+  return out;
+}
+function closedRow(l, mv, i) {
+  const m = answer(l.id, mv.move);
+  return el('div', { class: 'row closed', title: 'Watch this move', onclick: () => selectMove(i, true) },
+    el('span', { class: 'num', text: 'Move ' + mv.move }),
+    el('span', { class: 'sum' }, summary(l, mv, m)),
+    el('span', { class: 'mark', text: judged(m) ? '✓' : '' }));
+}
+function openRow(l, mv) {
+  const m = answer(l.id, mv.move) || { position: null, timing: null, parts: [], added_after: false, added_note: '', unsure: false, note: '' };
+  const missing = m.position === 'missing', film = onFilm(l, mv), last = nextOpen(mi) === null;
+  const note = el('input', { class: 'text', type: 'text', value: m.note, maxLength: 300, placeholder: 'Note (optional): anything worth saying about this move',
+                             oninput: e => typed('note', e.target.value), onchange: e => typed('note', e.target.value, true) });
+  const extraNote = el('input', { class: 'text', type: 'text', value: m.added_note, maxLength: 300, placeholder: 'What did they add? (optional)', style: 'margin-top:6px',
+                                  oninput: e => typed('added_note', e.target.value), onchange: e => typed('added_note', e.target.value, true) });
+  return el('div', { class: 'row open' },
+    el('div', { class: 'headline' },
+      el('span', { class: 'num', text: 'Move ' + mv.move }),
+      el('span', { class: 'when', text: seconds(mv.start) + ' to ' + seconds(mv.end) + ' in the video' }),
+      el('button', { class: 'toggle' + (m.unsure ? ' on' : ''), title: 'Mark this answer as a guess rather than leave it out', onclick: toggleUnsure },
+        key('U'), m.unsure ? 'Not sure ✓' : 'Not sure')),
+    film < 0.5 ? el('div', { class: 'film', text: "The learner's video stops before this move, so there is nothing to judge. Leave it empty." })
+      : film < 0.98 ? el('div', { class: 'film', text: "The learner's video stops partway through this move. Judge what you can see, or leave it empty." }) : null,
+    el('div', { class: 'label', text: 'Position' }),
+    el('div', { class: 'choices' }, POSITIONS.map(([v, text, k]) =>
+      el('button', { class: 'ans' + (m.position === v ? ' on' : ''), onclick: () => setPosition(v) }, key(k), text))),
+    el('div', { class: 'label' }, 'Timing', missing ? el('small', { text: 'not asked for a move that was not done' }) : null),
+    el('div', { class: 'choices' }, TIMINGS.map(([v, text, k]) =>
+      el('button', { class: 'ans' + (m.timing === v ? ' on' : ''), disabled: missing, onclick: () => setTiming(v) }, key(k), text))),
+    m.position === 'wrong' ? [
+      el('div', { class: 'label' }, 'Which part was wrong?', el('small', { text: "optional · the learner's own left and right, not yours" })),
+      el('div', { class: 'choices' }, PARTS.map(([v, text]) =>
+        el('button', { class: 'chip' + (m.parts.includes(v) ? ' on' : ''), onclick: () => togglePart(v) }, text)))] : null,
+    el('div', { class: 'label', text: 'Note' }),
+    note,
+    el('label', { class: 'extra' },
+      el('input', { type: 'checkbox', checked: !!m.added_after,
+                    onchange: e => change(a => { a.added_after = e.target.checked; if (!a.added_after) a.added_note = ''; }) }),
+      el('span', { text: 'He/she added an extra move right after this one (something that is not in the dance)' })),
+    m.added_after ? extraNote : null,
+    el('div', { class: 'foot' },
+      el('span', { class: 'tip', text: judged(m) ? 'Answered. Click an answer again to take it back.' : 'Choose a position and a timing.' }),
+      el('button', { class: 'next' + (judged(m) && !last ? ' strong' : ''), onclick: goNext, title: 'Go to the next move that has no answer yet (Enter)' },
+        key('Enter'), 'Next move')));
+}
+function drawTimeline(l) {
+  const total = session.clip_duration || duration || 1, bar = $('timeline');
+  const kids = session.moves.map((mv, i) => el('div', {
+    class: 'seg' + (i === mi ? ' cur' : judged(answer(l.id, mv.move)) ? ' judged' : ''), text: String(mv.move), title: 'Move ' + mv.move,
+    style: `left:${mv.start / total * 100}%;width:${(mv.end - mv.start) / total * 100}%`, onclick: () => selectMove(i, true) }));
+  const c = l.video_covers;
+  if (Array.isArray(c)) {
+    if (c[0] > 0.02) kids.push(el('div', { class: 'nofilm', style: `left:0;width:${c[0] / total * 100}%`, title: "No learner's video here" }));
+    if (c[1] < total - 0.02) kids.push(el('div', { class: 'nofilm', style: `left:${c[1] / total * 100}%;right:0`, title: "No learner's video here" }));
+  }
+  kids.push(el('div', { class: 'head', style: `left:${Math.min(100, video.currentTime / total * 100)}%` }));
+  bar.replaceChildren(...kids);
+}
+function render() {
+  if (!session) return;
+  const l = learner(), s = stateOf(l.id), n = session.learners.length;
+  // top bar
+  $('learnerLabel').replaceChildren(`Learner ${li + 1} of ${n}`, el('small', { text: l.id }));
+  $('prevLearner').disabled = li === 0;
+  $('nextLearner').disabled = li === n - 1;
+  $('nextLearner').classList.toggle('go', complete(l) && li < n - 1);
+  $('progress').textContent = `${judgedCount(l)} of ${toJudge(l).length} judged`;
+  const all = session.learners.reduce((a, x) => [a[0] + judgedCount(x), a[1] + toJudge(x).length], [0, 0]);
+  $('overall').textContent = `All learners: ${all[0]} of ${all[1]}`;
+  // the one question about the learner
+  $('orientCard').classList.toggle('todo', s.orientation == null);
+  $('orientChoices').replaceChildren(...ORIENTATIONS.map(([v, text]) =>
+    el('button', { class: 'ans' + (s.orientation === v ? ' on' : ''), onclick: () => setOrientation(v) }, text)));
+  // the moves
+  $('moves').replaceChildren(...session.moves.map((mv, i) => i === mi ? openRow(l, mv) : closedRow(l, mv, i)));
+  drawTimeline(l);
+  // what is left
+  const box = $('doneBox'), movesDone = judgedCount(l) === toJudge(l).length;
+  box.hidden = !movesDone;
+  if (movesDone && s.orientation == null) {
+    box.replaceChildren(el('span', { text: 'All moves of this learner are answered. One question is left, at the top: mirror image or same side?' }),
+      el('button', { class: 'next strong', text: 'Show me', onclick: pointAtQuestion }));
+  } else if (movesDone) {
+    const open = session.learners.findIndex(x => !complete(x));
+    box.replaceChildren(...(open < 0
+      ? [el('span', { text: 'All learners are done. Thank you! Everything is saved: you can close this page.' })]
+      : [el('span', { text: 'This learner is done.' }),
+         el('button', { class: 'next strong', text: `Go to learner ${open + 1} ▶`, onclick: () => showLearner(open, true) })]));
+  }
+}
+
+// ---------------------------------------------------------------------------------------
+// Buttons and keys
+// ---------------------------------------------------------------------------------------
+$('prevLearner').onclick = () => showLearner(li - 1, started);
+$('nextLearner').onclick = () => showLearner(li + 1, started);
+$('play').onclick = $('bigPlay').onclick = video.onclick = () => (wantPlaying ? stopPlaying() : startPlaying());
+$('back').onclick = () => step(-1);
+$('fwd').onclick = () => step(1);
+$('speeds').onclick = e => { const b = e.target.closest('[data-rate]'); if (b) setRate(Number(b.dataset.rate)); };
+$('sound').onchange = () => { video.muted = !$('sound').checked; };
+$('loop').onchange = () => { clearHold(); if (wantPlaying && video.paused) startPlaying(); };
+$('fatalReload').onclick = () => location.reload();
+document.addEventListener('click', () => {                // keep the keyboard free for the shortcuts: no button stays "focused"
+  const a = document.activeElement;
+  if (a && a !== document.body && !typing(a) && a.blur) a.blur();
+});
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (typing(e.target)) {                                  // writing a note: keys are text, Enter or Esc finishes
+    if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.target.blur(); }
+    return;
+  }
+  if (!ready || !session) return;
+  let digit = null;
+  if (/^Digit[1-6]$/.test(e.code)) digit = Number(e.code.slice(5));       // the number row, whatever the keyboard layout
+  else if (/^[1-6]$/.test(e.key)) digit = Number(e.key);                  // the number pad
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (digit) {                                             // not while the page is on its way to the next move: that key was meant for it
+    if (!e.repeat && !advanceTimer) (digit <= 3 ? setPosition(POSITIONS[digit - 1][0], true) : setTiming(TIMINGS[digit - 4][0], true));
+  }
+  else if (k === ' ' || e.code === 'Space') { if (!e.repeat) (wantPlaying ? stopPlaying() : startPlaying()); }
+  else if (k === 'ArrowUp') selectMove(mi - 1, true);
+  else if (k === 'ArrowDown') selectMove(mi + 1, true);
+  else if (k === 'ArrowLeft') step(-1);
+  else if (k === 'ArrowRight') step(1);
+  else if (k === 'Enter') { if (!e.repeat) goNext(); }
+  else if (k === 'u') { if (!e.repeat) toggleUnsure(); }
+  else if (k === 's') { if (!e.repeat) setRate(RATES[(RATES.indexOf(rate) + 1) % RATES.length]); }
+  else return;
+  e.preventDefault();
+});
+
+// ---------------------------------------------------------------------------------------
+// Start
+// ---------------------------------------------------------------------------------------
+function fatal(title, text, more) {
+  $('app').hidden = true;
+  $('fatalTitle').textContent = title;
+  $('fatalText').textContent = text;
+  $('fatalMore').hidden = !more;
+  $('fatalMore').textContent = more || '';
+  $('fatal').hidden = false;
+  $('saveStatus').className = 'status bad';
+  $('saveStatus').textContent = 'Not ready';
+}
+async function getJSON(url) {
+  const r = await fetch(url, { cache: 'no-store' });
+  if (!r.ok) throw new Error(url + ': HTTP ' + r.status);
+  return r.json();
+}
+async function boot() {
+  $('startNote').hidden = true;
+  if (!/^https?:$/.test(location.protocol)) {              // the file was opened directly: there is no server to load from or save to
+    return fatal('Open this page through the labelling server', 'This page only works while its small server is running. In the project folder, run the command below (dance1 is the name of the dance), then open the address it prints in your browser.',
+                 '.venv\\Scripts\\python.exe tools\\labeling\\label_server.py dance1');
+  }
+  try {
+    session = await getJSON('/session.json');
+    if (!session || !Array.isArray(session.moves) || !session.moves.length || !Array.isArray(session.learners) || !session.learners.length) throw new Error('empty');
+  } catch (e) {
+    session = null;
+    return fatal('The videos are not ready yet', 'The side-by-side videos have to be made before you can start. In the project folder, run these two (with the name of the dance), then try again:',
+                 '.venv\\Scripts\\python.exe tools\\labeling\\render_blind.py <dance>\n.venv\\Scripts\\python.exe tools\\labeling\\label_server.py <dance>');
+  }
+  let saved;
+  try {
+    saved = await getJSON('/labels');
+  } catch (e) {                                            // never start empty-handed: a save would then wipe the earlier answers
+    return fatal('Your earlier answers could not be loaded', 'Nothing can be changed until they are, so that nothing gets lost. Check that the server window is still open, then try again.');
+  }
+  if (saved && saved.marks_file && session.marks_file && saved.marks_file !== session.marks_file) {
+    return fatal('The saved answers belong to a different list of moves', `They were given for ${saved.marks_file}, but these videos use ${session.marks_file}. Ask before going on.`);
+  }
+  doc = { learners: (saved && saved.learners && typeof saved.learners === 'object' && !Array.isArray(saved.learners)) ? saved.learners : {} };
+  fps = session.fps || 30;
+  $('danceName').textContent = session.dance || '';
+  document.title = 'Dance check' + (session.dance ? ' · ' + session.dance : '');
+  ready = true;
+  showSaveStatus();
+  $('app').hidden = false;
+  const open = session.learners.findIndex(l => !complete(l));        // carry on where he stopped
+  showLearner(open < 0 ? 0 : open, false);
+  requestAnimationFrame(everyFrame);
+}
+boot();
+})();
+</script>
+</body>
+</html>

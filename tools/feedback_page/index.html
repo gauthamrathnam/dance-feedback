@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Move-by-move feedback</title>
+<!--
+  The feedback page written by tools/grade_folder.py (dancefb/feedback_page.py) into feedback/page/.
+  It reads data.js (window.DATA) and the videos in sbs/, so it works opened straight from disk.
+  Times in DATA are reference times; a video's clock is reference time minus its "begins".
+-->
+<style>
+:root{--bg:#f4f5f8;--panel:#fff;--ink:#1b1e2b;--muted:#5d6377;--line:#d8dbe6;--accent:#3b5bdb;--soft:#eef0f5;
+  --ok:#2a7d3a;--okbg:#e2f2e5;--warn:#9a6700;--warnbg:#fbefd2;--bad:#c41f63;--badbg:#fbe1ec;--gone:#6b7080;--gonebg:#e6e8ee;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#12141c;--panel:#1b1e2a;--ink:#e9ebf3;--muted:#a0a6ba;--line:#343949;--accent:#8ea2ff;--soft:#232735;
+  --ok:#6fd184;--okbg:#18321f;--warn:#f0c058;--warnbg:#3a2f12;--bad:#ff7fb0;--badbg:#3f1727;--gone:#a7adbf;--gonebg:#2a2e3b}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.45 var(--sans)}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:5px 11px;min-height:34px}
+button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:16px;margin:0;font-weight:600}
+header select{min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:4px 8px}
+.grp{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.grp button{border:0;border-radius:0;min-height:32px;background:transparent;padding:4px 12px;font-size:14px}
+.grp button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;padding:14px 16px;max-width:1300px;margin:0 auto}
+.stage{min-width:0}
+.vone{position:relative;background:#000;border-radius:10px;overflow:hidden;aspect-ratio:9/8;max-height:calc(100vh - 210px);margin:0 auto}
+.vone video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.vone .tag{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;padding:2px 8px;border-radius:6px;z-index:2}
+.vone .tag.right{left:auto;right:8px}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.ctl .t{margin-left:auto;color:var(--muted);font-size:13px}
+.status{font-size:13px;color:var(--muted);min-height:1.4em;margin:6px 0 0}
+aside{background:var(--panel);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;max-height:calc(100vh - 90px);position:sticky;top:12px}
+aside .head{padding:10px 12px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+aside .head b{color:var(--ink)}
+.counts{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+ol{list-style:none;margin:0;padding:6px;overflow-y:auto;flex:1}
+li{border:1px solid transparent;border-radius:8px;margin-bottom:2px}
+li.sel{border-color:var(--accent);background:var(--soft)}
+li.now{background:var(--soft)}
+.row{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;width:100%;border:0;background:transparent;text-align:left;padding:6px 8px;min-height:40px}
+.mn{font:600 13px var(--mono);min-width:2.4em}
+.why{font-size:13px;color:var(--muted);padding:0 8px 8px 50px}
+.chip{font-size:12px;font-weight:600;border-radius:999px;padding:1px 8px;white-space:nowrap}
+.c-correct{background:var(--okbg);color:var(--ok)} .c-late,.c-early{background:var(--warnbg);color:var(--warn)}
+.c-wrong,.c-extra{background:var(--badbg);color:var(--bad)} .c-missing{background:var(--gonebg);color:var(--gone)} .c-none{background:var(--soft);color:var(--muted)}
+.foot{padding:8px 12px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+@media (max-width:900px){main{display:block;padding:10px}.stage{position:sticky;top:0;z-index:5;background:var(--bg);padding-bottom:6px}.vone{max-height:46vh}aside{position:static;max-height:none;margin-top:10px}ol{overflow:visible}}
+</style>
+<script src="data.js"></script>
+</head>
+<body>
+<header>
+  <h1>Move-by-move feedback</h1>
+  <label for="who" style="position:absolute;left:-9999px">Trainee</label>
+  <select id="who"></select>
+  <div class="grp" role="group" aria-label="When I click a move">
+    <button type="button" data-mode="one" aria-pressed="true">Play move, then freeze</button>
+    <button type="button" data-mode="on" aria-pressed="false">Play on from move</button>
+  </div>
+</header>
+<main>
+  <section class="stage">
+    <div class="vone"><span class="tag">Reference</span><span class="tag right" id="ltag">Trainee</span><video id="vr" playsinline preload="auto"></video></div>
+    <div class="ctl">
+      <button type="button" id="play">Play</button>
+      <button type="button" id="again">Replay move</button>
+      <span class="grp" role="group" aria-label="Speed"><button type="button" data-r="1" aria-pressed="true">1&times;</button><button type="button" data-r="0.5" aria-pressed="false">0.5&times;</button><button type="button" data-r="0.25" aria-pressed="false">0.25&times;</button></span>
+      <span class="t num" id="clock"></span>
+    </div>
+    <p class="status" id="status" aria-live="polite">Loading&hellip;</p>
+  </section>
+  <aside>
+    <div class="head" id="head"></div>
+    <ol id="list" aria-label="Moves"></ol>
+    <div class="foot" id="foot"></div>
+  </aside>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id), vr = $("vr");
+const LEAD = 0.25;                      // seconds of lead-in before a move
+const LABELS = ["correct", "late", "early", "wrong", "missing", "extra"];
+let D = window.DATA, V = null, mode = "one", sel = null, stopR = null;
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const refT = () => vr.currentTime + V.begins;          // the video's clock, as reference time
+const seekRef = t => { vr.currentTime = Math.max(0, Math.min(V.ends, t) - V.begins); };
+function span(c) {                      // the stretch of reference time a card covers: until both dancers have finished
+  return [c.a[0], c.b ? Math.max(c.a[1], c.b[1]) : c.a[1]];
+}
+
+function buildList() {
+  const ol = $("list"); ol.innerHTML = ""; ol.scrollTop = 0;
+  V.cards.forEach((c, i) => {
+    const li = document.createElement("li"); li.dataset.i = i;
+    const name = c.n == null ? "Extra stop" : "Move " + c.n;
+    const lrn = c.b ? ` &middot; trainee ${(c.b[0] + V.off).toFixed(2)}&ndash;${(c.b[1] + V.off).toFixed(2)} s` : " &middot; not found in the trainee's video";
+    li.innerHTML = `<button type="button" class="row"><span class="mn">${c.n == null ? "+" : c.n}</span>
+      <span>${name}<br><span class="num" style="font-size:12px;color:var(--muted)">ref ${c.a[0].toFixed(2)}&ndash;${c.a[1].toFixed(2)} s${c.n == null ? "" : lrn}</span></span>
+      <span class="chip c-${esc(c.label)}">${esc(c.label)}</span></button>` + (c.why ? `<div class="why">${esc(c.why)}</div>` : "");
+    li.querySelector(".row").onclick = () => pick(i);
+    ol.appendChild(li);
+  });
+}
+function markSel() { document.querySelectorAll("#list li").forEach(li => li.classList.toggle("sel", +li.dataset.i === sel)); }
+
+function pick(i) {
+  sel = i; markSel();
+  const c = V.cards[i], [a0, a1] = span(c);
+  stopR = mode === "one" ? a1 : null;
+  vr.pause(); seekRef(a0 - LEAD);
+  const go = () => vr.play().catch(() => {});
+  if (vr.seeking) vr.addEventListener("seeked", go, {once: true}); else go();
+  const name = c.n == null ? "The extra stop" : "Move " + c.n;
+  $("status").textContent = mode === "one" ? name + (c.b ? "" : " (not found in the trainee's video: the reference's move)") + ", then it freezes." : "Playing on from " + name.toLowerCase() + ".";
+}
+function checkStop() {
+  if (stopR != null && !vr.paused && refT() >= stopR) {
+    vr.pause(); seekRef(stopR); stopR = null;
+    $("status").textContent = "Frozen at the end of the move. Replay it, or pick another.";
+  }
+}
+function highlight() {
+  const T = refT();
+  document.querySelectorAll("#list li").forEach(li => {
+    const [a0, a1] = span(V.cards[+li.dataset.i]), on = T >= a0 && T < a1;
+    if (on !== li.classList.contains("now")) { li.classList.toggle("now", on); if (on && mode === "on" && !vr.paused) li.scrollIntoView({block: "nearest"}); }
+  });
+}
+function tick() {
+  if (V) { checkStop(); $("clock").textContent = `reference time ${refT().toFixed(2)} s`; highlight(); }
+  requestAnimationFrame(tick);
+}
+vr.addEventListener("timeupdate", () => { if (V) { checkStop(); highlight(); } });   // also right when the page draws few frames
+
+function load(i) {
+  V = D.trainees[i]; sel = null; stopR = null; vr.pause();
+  $("ltag").textContent = V.name + (V.mirror ? " (mirrored)" : "");
+  vr.src = V.file; $("play").textContent = "Play";
+  const moves = V.cards.filter(c => c.n != null).length;
+  $("head").innerHTML = `<b>${esc(V.name)}</b> against ${esc(D.reference)}${V.mirror ? " &middot; shown mirrored" : ""}<br>${moves} reference moves` +
+    (V.music ? "" : "<br>No music match: lined up by movement, so timing is less sure.") +
+    `<div class="counts">${LABELS.map(l => `<span class="chip c-${l}">${l} ${V.counts[l] || 0}</span>`).join("")}</div>`;
+  buildList();
+  $("status").textContent = "Pick a move, or press Play to watch it all.";
+}
+
+document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => {
+  mode = b.dataset.mode;
+  document.querySelectorAll("[data-mode]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  if (mode === "on") stopR = null;
+});
+document.querySelectorAll("[data-r]").forEach(b => b.onclick = () => {
+  vr.playbackRate = +b.dataset.r;
+  document.querySelectorAll("[data-r]").forEach(x => x.setAttribute("aria-pressed", x === b));
+});
+vr.addEventListener("ratechange", () => document.querySelectorAll("[data-r]").forEach(x => x.setAttribute("aria-pressed", +x.dataset.r === vr.playbackRate)));
+$("play").onclick = () => {
+  if (vr.paused) { stopR = null; if (vr.ended) vr.currentTime = 0; vr.play().catch(() => {}); } else vr.pause();
+};
+$("again").onclick = () => { if (sel != null) pick(sel); else $("status").textContent = "Pick a move first."; };
+vr.addEventListener("play", () => $("play").textContent = "Pause");
+vr.addEventListener("pause", () => $("play").textContent = "Play");
+vr.addEventListener("error", () => { $("status").textContent = "The video " + (V ? V.file : "") + " could not be played."; });
+
+if (!D || !D.trainees) {
+  $("status").textContent = "data.js is missing. Run grade_folder.py again.";
+} else {
+  D.trainees.forEach((v, i) => { const o = document.createElement("option"); o.value = i; o.textContent = v.name; $("who").appendChild(o); });
+  $("who").onchange = e => load(+e.target.value);
+  $("foot").textContent = `Graded by the ${D.grader === "living" ? "original" : "one-limb"} grader.` +
+    (D.failed.length ? " Not on this page: " + D.failed.map(f => f.name + " (" + f.reason + ")").join("; ") : "");
+  if (D.trainees.length) load(0); else $("status").textContent = "No trainee could be graded.";
+  requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>

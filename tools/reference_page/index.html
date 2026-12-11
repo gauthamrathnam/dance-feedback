@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mark the moves of your reference</title>
+<!--
+  The marks editor, served by tools/make_reference.py (dancefb/marks_server.py).
+  A "mark" is a boundary between two moves: N moves have N+1 marks (where the dance starts, then
+  where each move ends). The end of one move is always the start of the next, because marks.txt
+  only keeps the boundaries. All times are times in the reference video, in seconds.
+-->
+<style>
+:root{--bg:#fafaf7;--fg:#1c1c1a;--mut:#6b6b66;--line:#d9d8d2;--acc:#1f6feb;--seg:rgba(31,111,235,.16);--seg2:rgba(31,111,235,.07);--card:#fff;--bad:#c4302b;--ok:#2a7d3a;--sel:#e5731b}
+@media(prefers-color-scheme:dark){:root{--bg:#161615;--fg:#eceae4;--mut:#9a988f;--line:#3a3935;--acc:#6ea8ff;--seg:rgba(110,168,255,.22);--seg2:rgba(110,168,255,.10);--card:#201f1d;--bad:#ff7b72;--ok:#6fd184;--sel:#ffa657}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,"Segoe UI",sans-serif}
+main{max-width:1100px;margin:0 auto;padding:20px;display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:20px}
+main>section:first-child{position:sticky;top:12px;align-self:start}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}main>section:first-child{position:static}}
+h1{font-size:19px;margin:0 0 4px}
+p{margin:0 0 10px;color:var(--mut)}
+video{max-width:100%;max-height:70vh;margin:0 auto;border-radius:8px;background:#000;display:block}
+canvas{width:100%;height:230px;display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;cursor:crosshair;touch-action:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;align-items:center}
+button,select{font:inherit;padding:7px 12px;border-radius:7px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
+button.p{background:var(--acc);border-color:var(--acc);color:#fff}
+@media(prefers-color-scheme:dark){button.p{color:#0d1117}}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.t{font-variant-numeric:tabular-nums;font-weight:600;min-width:64px}
+.k{color:var(--mut);font-size:13px}
+label{display:flex;gap:6px;align-items:center;color:var(--mut)}
+.tw{max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:6px}
+.tw thead th{position:sticky;top:0;background:var(--card);z-index:1}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{color:var(--mut);font-weight:500;font-size:13px}
+td.ed{white-space:nowrap}
+td input.n{width:74px;margin-right:4px;font:inherit;padding:3px 6px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--fg)}
+button.sm{padding:3px 7px;font-size:12px}
+tr.now td{background:var(--seg2)}
+#msg.error{color:var(--bad);font-weight:600}
+#msg.ok{color:var(--ok);font-weight:600}
+#dirty{color:var(--sel);font-weight:600}
+</style>
+</head>
+<body><main>
+<section>
+  <video id="v" playsinline preload="auto" src="/video.mp4"></video>
+  <div class="row"><button id="play" class="p">Play</button><button id="b1" title="One frame back">&#9664; frame</button><button id="f1" title="One frame forward">frame &#9654;</button><span class="t" id="now">0.00 s</span></div>
+  <div class="row"><label>Speed <select id="rate"><option value="1">1&times;</option><option value="0.5">0.5&times;</option><option value="0.25">0.25&times;</option></select></label></div>
+  <p class="k">Keys: space play/pause &middot; &larr; &rarr; one frame &middot; S a move starts here &middot; E a move ends here &middot; Shift+&larr; &rarr; move the selected mark one frame</p>
+</section>
+<section>
+  <h1>Mark the moves of <span id="name">your reference</span></h1>
+  <p>Each move should end where the dancer arrives in a pose. Click or drag on the plot to move the video; drag a blue line to move that mark.
+  Press S or E (or the buttons) to add a mark at the video's frame; it splits the move it falls in. Press Save when you are done.</p>
+  <canvas id="c" tabindex="0" aria-label="Timeline: body speed, the moves, and the marks. Click to move the video there."></canvas>
+  <div class="row">
+    <button id="ms" class="p">A move starts here (S)</button>
+    <button id="me" class="p">A move ends here (E)</button>
+    <label><input type="checkbox" id="dips" checked> show detected stops</label>
+  </div>
+  <div class="row">
+    <span class="k" id="selinfo">No mark selected. Click a blue line to select it.</span>
+    <button id="nl" class="sm" title="Move the selected mark one frame earlier">&#9664; mark</button>
+    <button id="nr" class="sm" title="Move the selected mark one frame later">mark &#9654;</button>
+    <button id="del" class="sm" title="Delete the selected mark: the two moves beside it become one">Delete this mark</button>
+  </div>
+  <div class="tw" id="tw" tabindex="0" aria-label="Moves"><table><thead><tr><th>#</th><th>Start (s)</th><th>End (s)</th><th>Length</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+  <div class="row">
+    <button id="save" class="p">Save</button>
+    <button id="reset">Reset to automatic stops</button>
+    <span id="dirty" hidden>unsaved changes</span>
+  </div>
+  <p class="k" id="msg" role="status" aria-live="polite"></p>
+</section>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const v = $("v"), c = $("c"), x = c.getContext("2d");
+const P = {l: 44, r: 10, t: 10, b: 26};        // space around the plot, in pixels
+let F = [], S = [], T0 = 0, TN = 1, SM = 1;     // frame times, body speed per frame, first and last frame time, top of the speed axis
+let stops = [], auto = [], B = [], saved = [];  // detected stops; automatic marks; the marks being edited; the marks in marks.txt
+let sel = -1, drag = -1, seeking = false, stopAt = null;
+
+// ------------------------------------------------------------ helpers
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const r2 = t => Math.round(t * 100) / 100;
+const fmt = t => t.toFixed(2);
+const toMarks = moves => moves.length ? [moves[0][0], ...moves.map(m => m[1])] : [];
+function nearest(t) {                   // index of the frame nearest time t
+  let lo = 0, hi = F.length - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (F[m] < t) lo = m; else hi = m; }
+  return t - F[lo] <= F[hi] - t ? lo : hi;
+}
+const vt = () => v.currentTime + T0;    // the video's time, as a time in the reference
+function shown() { const t = vt() + 0.0005; let i = nearest(t); if (F[i] > t && i > 0) i--; return i; }   // frame on screen
+function seekTo(t) { v.currentTime = Math.max(0, t - T0 + 0.002); }
+const X = t => P.l + (c.clientWidth - P.l - P.r) * (t - T0) / (TN - T0);
+const Y = s => P.t + (c.clientHeight - P.t - P.b) * (1 - s / SM);
+function timeAt(e) { const r = c.getBoundingClientRect(); return T0 + (e.clientX - r.left - P.l) / (r.width - P.l - P.r) * (TN - T0); }
+function say(text, kind) { $("msg").textContent = text; $("msg").className = "k" + (kind ? " " + kind : ""); }
+const dirty = () => JSON.stringify(B) !== JSON.stringify(saved);
+
+// ------------------------------------------------------------ drawing
+function size() { const r = c.getBoundingClientRect(), d = devicePixelRatio || 1; c.width = r.width * d; c.height = r.height * d; x.setTransform(d, 0, 0, d, 0, 0); draw(); }
+function draw() {
+  const w = c.clientWidth, h = c.clientHeight;
+  x.clearRect(0, 0, w, h); x.font = "12px system-ui";
+  for (let k = 1; k < B.length; k++) {                      // the moves, shaded, with their numbers
+    x.fillStyle = k % 2 ? css("--seg") : css("--seg2");
+    x.fillRect(X(B[k - 1]), P.t, X(B[k]) - X(B[k - 1]), h - P.t - P.b);
+    x.fillStyle = css("--acc"); x.fillText(k, X(B[k - 1]) + 3, P.t + 13);
+  }
+  if ($("dips").checked) {                                  // detected stops: faint dashed ticks
+    x.strokeStyle = css("--mut"); x.lineWidth = 1; x.setLineDash([2, 4]);
+    stops.forEach(t => { x.beginPath(); x.moveTo(X(t), P.t); x.lineTo(X(t), h - P.b); x.stroke(); });
+    x.setLineDash([]);
+  }
+  x.strokeStyle = css("--line"); x.lineWidth = 1; x.fillStyle = css("--mut");      // time axis
+  x.beginPath(); x.moveTo(P.l, h - P.b); x.lineTo(w - P.r, h - P.b); x.stroke();
+  for (let t = Math.ceil(T0); t <= TN; t += 1) x.fillText(t + "s", X(t) - 8, h - 8);
+  x.save(); x.translate(12, h / 2 + 40); x.rotate(-Math.PI / 2); x.fillText("movement speed", 0, 0); x.restore();
+  x.strokeStyle = css("--fg"); x.lineWidth = 1.8; x.beginPath();                     // the body's speed
+  F.forEach((t, i) => i ? x.lineTo(X(t), Y(S[i])) : x.moveTo(X(t), Y(S[i]))); x.stroke();
+  B.forEach((t, i) => {                                     // the marks
+    x.strokeStyle = i === sel ? css("--sel") : css("--acc"); x.lineWidth = i === sel ? 3 : 1.5;
+    x.beginPath(); x.moveTo(X(t), P.t); x.lineTo(X(t), h - P.b); x.stroke();
+    x.fillStyle = x.strokeStyle; x.fillRect(X(t) - 4, h - P.b - 8, 8, 8);
+  });
+  x.strokeStyle = "#e5484d"; x.lineWidth = 2;               // the playhead
+  x.beginPath(); x.moveTo(X(vt()), P.t); x.lineTo(X(vt()), h - P.b); x.stroke();
+}
+
+function render() {                     // the table, the selected-mark line, the unsaved indicator
+  const tb = $("tb"); tb.innerHTML = "";
+  for (let k = 1; k < B.length; k++) {
+    const tr = document.createElement("tr");
+    const last = k === B.length - 1;
+    tr.innerHTML = `<td>${k}</td>
+      <td class="ed"><input type="number" class="n" step="0.01" min="0" aria-label="Start of move ${k}"><button class="sm" title="Set the start to the video's frame">now</button></td>
+      <td class="ed"><input type="number" class="n" step="0.01" min="0" aria-label="End of move ${k}"><button class="sm" title="Set the end to the video's frame">now</button></td>
+      <td>${fmt(B[k] - B[k - 1])}</td>
+      <td style="white-space:nowrap"><button class="sm" aria-label="Play move ${k}">Play</button>
+        <button class="sm" ${B.length < 3 ? "disabled" : ""} title="${last ? "Join this move with the one before" : "Join this move with the next one"}">${last ? "Join with previous" : "Join with next"}</button></td>`;
+    const num = tr.querySelectorAll("input.n"), b = tr.querySelectorAll("button");
+    num[0].value = fmt(B[k - 1]); num[1].value = fmt(B[k]);
+    num[0].onchange = () => setMark(k - 1, +num[0].value);
+    num[1].onchange = () => setMark(k, +num[1].value);
+    b[0].onclick = () => setMark(k - 1, F[shown()]);
+    b[1].onclick = () => setMark(k, F[shown()]);
+    b[2].onclick = () => playMove(k);
+    b[3].onclick = () => removeMark(last ? k - 1 : k);
+    tb.appendChild(tr);
+  }
+  $("selinfo").textContent = sel < 0 ? "No mark selected. Click a blue line to select it." :
+    `Selected: mark ${sel + 1} of ${B.length}, at ${fmt(B[sel])} s.`;
+  $("dirty").hidden = !dirty();
+  draw();
+}
+
+// ------------------------------------------------------------ changing the marks
+function setMark(i, t) {                // put mark i at the frame nearest t; it must stay between its neighbours
+  if (!isFinite(t)) { say("Type a time in seconds, like 1.25.", "error"); render(); return false; }
+  const f = nearest(t), nt = r2(F[f]);
+  if ((i > 0 && nt <= B[i - 1]) || (i < B.length - 1 && nt >= B[i + 1])) {
+    say(`Mark ${i + 1} must stay between ${fmt(i > 0 ? B[i - 1] : T0)} s and ${fmt(i < B.length - 1 ? B[i + 1] : TN)} s. To change the order, delete a mark and add a new one.`, "error");
+    render(); return false;
+  }
+  B[i] = nt; sel = i; say(""); render(); return true;
+}
+function addMark(kind) {                // S (kind "start") or E (kind "end") at the frame on screen
+  const t = r2(F[shown()]);
+  if (B.some(b => Math.abs(b - t) < 0.005)) { say(`There is already a mark at ${fmt(t)} s.`, "error"); return; }
+  if (t < B[0]) {
+    if (kind === "end") { say("A move cannot end before the dance starts. Press S to make the dance start here.", "error"); return; }
+    B[0] = t; sel = 0; say(`The dance now starts at ${fmt(t)} s.`); render(); return;
+  }
+  if (t > B[B.length - 1]) {
+    if (kind === "start") { say("This is after the last move ends. Press E to make the last move end here.", "error"); return; }
+    B[B.length - 1] = t; sel = B.length - 1; say(`The last move now ends at ${fmt(t)} s.`); render(); return;
+  }
+  let i = 1; while (B[i] < t) i++;
+  B.splice(i, 0, t); sel = i;
+  say(`Added a mark at ${fmt(t)} s: move ${i} is now moves ${i} and ${i + 1}.`); render();
+}
+function removeMark(i) {
+  if (i <= 0 || i >= B.length - 1) { say("The first and last marks cannot be deleted, only moved.", "error"); return; }
+  const t = B[i]; B.splice(i, 1); sel = -1;
+  say(`Deleted the mark at ${fmt(t)} s: moves ${i} and ${i + 1} are now move ${i}.`); render();
+}
+function nudge(d) {
+  if (sel < 0) { say("Select a mark first: click its blue line.", "error"); return; }
+  const f = nearest(B[sel]) + d;
+  if (f >= 0 && f < F.length && setMark(sel, F[f])) seekTo(F[f]);
+}
+
+// ------------------------------------------------------------ playing
+function playMove(k) { stopAt = F[nearest(B[k])]; v.pause(); seekTo(B[k - 1]); v.play().catch(() => {}); }
+function checkStop() {                  // freeze on the end pose of the move being played
+  if (stopAt !== null && !v.paused && vt() >= stopAt - 0.012) { v.pause(); seekTo(stopAt); stopAt = null; }
+}
+function toggle() { stopAt = null; v.paused ? v.play().catch(() => {}) : v.pause(); }
+function step(d) { stopAt = null; v.pause(); seekTo(F[Math.min(F.length - 1, Math.max(0, shown() + d))]); }
+function loop() {
+  checkStop(); draw();
+  $("now").textContent = fmt(vt()) + " s";
+  const t = vt();
+  $("tb").querySelectorAll("tr").forEach((tr, i) => tr.classList.toggle("now", t >= B[i] && t < B[i + 1]));
+  requestAnimationFrame(loop);
+}
+v.addEventListener("timeupdate", checkStop);          // also stops on time when the page draws few frames
+v.onplay = () => $("play").textContent = "Pause";
+v.onpause = () => $("play").textContent = "Play";
+
+// ------------------------------------------------------------ the plot: click to seek, drag a mark
+c.addEventListener("pointerdown", e => {
+  stopAt = null; v.pause(); c.setPointerCapture(e.pointerId);
+  const t = timeAt(e), r = c.getBoundingClientRect();
+  let best = -1, gap = 7;                               // a mark within 7 pixels is grabbed
+  B.forEach((b, i) => { const d = Math.abs(X(b) - (e.clientX - r.left)); if (d <= gap) { gap = d; best = i; } });
+  if (best >= 0) { drag = best; sel = best; render(); seekTo(B[best]); }
+  else { seeking = true; seekTo(F[nearest(t)]); }
+});
+c.addEventListener("pointermove", e => {
+  if (drag >= 0) {
+    const f = nearest(timeAt(e));
+    const lo = drag > 0 ? nearest(B[drag - 1]) + 1 : 0, hi = drag < B.length - 1 ? nearest(B[drag + 1]) - 1 : F.length - 1;
+    const g = Math.min(hi, Math.max(lo, f));
+    if (r2(F[g]) !== B[drag]) { B[drag] = r2(F[g]); seekTo(F[g]); render(); }
+  } else if (seeking) seekTo(F[nearest(timeAt(e))]);
+});
+const endPointer = () => { drag = -1; seeking = false; };
+c.addEventListener("pointerup", endPointer);
+c.addEventListener("pointercancel", endPointer);
+
+// ------------------------------------------------------------ buttons and keys
+$("play").onclick = toggle;
+$("b1").onclick = () => step(-1);
+$("f1").onclick = () => step(1);
+$("rate").onchange = e => v.playbackRate = +e.target.value;
+$("ms").onclick = () => addMark("start");
+$("me").onclick = () => addMark("end");
+$("nl").onclick = () => nudge(-1);
+$("nr").onclick = () => nudge(1);
+$("del").onclick = () => sel < 0 ? say("Select a mark first: click its blue line.", "error") : removeMark(sel);
+$("dips").onchange = draw;
+$("reset").onclick = () => {
+  if (!confirm("Replace the marks with the automatic ones? Nothing is saved until you press Save.")) return;
+  B = auto.slice(); sel = -1; say("Marks reset to the automatic stops. Press Save to keep them."); render();
+};
+$("save").onclick = () => {
+  const moves = []; for (let k = 1; k < B.length; k++) moves.push([B[k - 1], B[k]]);
+  say("Saving...");
+  fetch("/marks", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(moves)})
+    .then(r => r.json())
+    .then(reply => {
+      if (!reply.ok) { say(reply.error || "Could not save.", "error"); return; }
+      saved = toMarks(reply.moves); B = saved.slice(); render(); say(reply.message, "ok");
+    })
+    .catch(() => say("Could not reach the tool. Is make_reference.py still running?", "error"));
+};
+document.addEventListener("keydown", e => {
+  const tag = e.target.tagName;
+  if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === "Space") { if (tag === "BUTTON") return; e.preventDefault(); toggle(); }
+  else if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); const d = e.key === "ArrowLeft" ? -1 : 1; e.shiftKey ? nudge(d) : step(d); }
+  else if (e.key === "s" || e.key === "S") addMark("start");
+  else if (e.key === "e" || e.key === "E") addMark("end");
+  else if (e.key === "Delete" && sel >= 0) removeMark(sel);
+});
+addEventListener("beforeunload", e => { if (dirty()) { e.preventDefault(); e.returnValue = ""; } });
+addEventListener("resize", size);
+
+fetch("/marks").then(r => r.json()).then(d => {
+  F = d.frames; S = d.speed; T0 = d.start; TN = d.duration; SM = Math.max(...S) * 1.08 || 1;
+  stops = d.stops; auto = toMarks(d.automatic); B = toMarks(d.moves); saved = d.saved ? B.slice() : [];
+  $("name").textContent = d.name;
+  size(); render();
+  if (!d.saved) say("These are the automatic marks; they are not saved yet.");
+  requestAnimationFrame(loop);
+}).catch(() => say("Could not load the marks. Is make_reference.py still running?", "error"));
+</script>
+</body></html>

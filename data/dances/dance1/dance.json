@@ -1,0 +1,41 @@
+{
+  "name": "dance1",
+  "description": "The first dance: 8 s Bollywood routine, filmed head-on on a phone. Reference is the choreographer.",
+  "reference": {
+    "track": "IMG_1457",
+    "camera": "selfie"
+  },
+  "marks": "marks_16.txt",
+  "learners": [
+    {
+      "id": "L1",
+      "track": "IMG_1462",
+      "camera": "selfie",
+      "note": "track not included in the public copy"
+    },
+    {
+      "id": "L2",
+      "track": "IMG_1496",
+      "camera": "rear",
+      "note": "track not included in the public copy"
+    },
+    {
+      "id": "L3",
+      "track": "IMG_3625",
+      "camera": null,
+      "note": "track not included in the public copy"
+    },
+    {
+      "id": "L4",
+      "track": "IMG_3041",
+      "camera": null,
+      "note": "track not included in the public copy"
+    },
+    {
+      "id": "L5",
+      "track": "IMG_8180",
+      "camera": null,
+      "note": "track not included in the public copy"
+    }
+  ]
+}

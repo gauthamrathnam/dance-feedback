@@ -1,0 +1,262 @@
+{
+ "total": {
+  "mistake": [
+   67,
+   189
+  ],
+  "harmless": [
+   95,
+   97
+  ]
+ },
+ "by_kind": {
+  "harmless: different build": [
+   3,
+   3
+  ],
+  "harmless: different frame rate": [
+   2,
+   2
+  ],
+  "harmless: different size and place": [
+   2,
+   2
+  ],
+  "harmless: hidden joint": [
+   2,
+   2
+  ],
+  "harmless: limb goes 90% of the way": [
+   11,
+   11
+  ],
+  "harmless: limb off at the end pose": [
+   22,
+   22
+  ],
+  "harmless: limb takes a wrong path": [
+   22,
+   22
+  ],
+  "harmless: loose timing": [
+   3,
+   3
+  ],
+  "harmless: mirror image": [
+   1,
+   1
+  ],
+  "harmless: moves early": [
+   5,
+   5
+  ],
+  "harmless: moves late": [
+   5,
+   5
+  ],
+  "harmless: own style": [
+   3,
+   3
+  ],
+  "harmless: pose not held": [
+   12,
+   14
+  ],
+  "harmless: same video": [
+   1,
+   1
+  ],
+  "harmless: shaky keypoints": [
+   1,
+   1
+  ],
+  "mistake: limb goes a quarter of the way": [
+   3,
+   11
+  ],
+  "mistake: limb never moves": [
+   3,
+   11
+  ],
+  "mistake: limb off at the end pose": [
+   4,
+   66
+  ],
+  "mistake: limb takes a wrong path": [
+   26,
+   66
+  ],
+  "mistake: move skipped": [
+   12,
+   14
+  ],
+  "mistake: moves early": [
+   4,
+   5
+  ],
+  "mistake: moves late": [
+   10,
+   10
+  ],
+  "mistake: moves repeated": [
+   3,
+   3
+  ],
+  "mistake: other side": [
+   2,
+   3
+  ]
+ },
+ "curves": {
+  "moves late": {
+   "0.05": [
+    0,
+    14
+   ],
+   "0.1": [
+    0,
+    14
+   ],
+   "0.15": [
+    3,
+    14
+   ],
+   "0.2": [
+    14,
+    14
+   ],
+   "0.3": [
+    14,
+    14
+   ],
+   "0.4": [
+    14,
+    14
+   ]
+  },
+  "moves early": {
+   "0.05": [
+    0,
+    14
+   ],
+   "0.1": [
+    0,
+    14
+   ],
+   "0.15": [
+    3,
+    14
+   ],
+   "0.2": [
+    10,
+    14
+   ],
+   "0.3": [
+    7,
+    8
+   ],
+   "0.4": [
+    5,
+    5
+   ]
+  },
+  "limb off at the end pose": {
+   "10": [
+    0,
+    22
+   ],
+   "20": [
+    0,
+    22
+   ],
+   "30": [
+    0,
+    22
+   ],
+   "40": [
+    1,
+    22
+   ],
+   "50": [
+    2,
+    22
+   ],
+   "60": [
+    2,
+    22
+   ],
+   "75": [
+    1,
+    22
+   ],
+   "90": [
+    1,
+    22
+   ]
+  },
+  "limb takes a wrong path": {
+   "10": [
+    0,
+    22
+   ],
+   "20": [
+    0,
+    22
+   ],
+   "30": [
+    2,
+    22
+   ],
+   "40": [
+    6,
+    22
+   ],
+   "50": [
+    7,
+    22
+   ],
+   "60": [
+    7,
+    22
+   ],
+   "75": [
+    8,
+    22
+   ],
+   "90": [
+    12,
+    22
+   ]
+  },
+  "still limb off": {
+   "45": [
+    0,
+    11
+   ],
+   "60": [
+    0,
+    11
+   ]
+  },
+  "pause in the middle of a move": {
+   "0.3": [
+    11,
+    14
+   ]
+  },
+  "whole dance late": {
+   "0.15": [
+    0,
+    16
+   ],
+   "0.3": [
+    0,
+    16
+   ],
+   "0.45": [
+    0,
+    16
+   ]
+  }
+ }
+}

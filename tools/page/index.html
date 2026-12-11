@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Side-by-side check, all dancers</title>
+<meta name="claude:search" content="A split-video viewer for a short dance: the reference video on the left and a dancer's video on the right, lined up by the music. Under the videos a strip of 16 move cards scrolls sideways, each with the label from two graders, the original and the every-limb grader; clicking a card plays both videos through that move and stops at its end. Speed, repeat and a body-part highlight can be changed, and seven dancer videos can be switched between. The graders' labels can be hidden so each move is judged by eye first.">
+<style>
+/* Layout: one screen. Header, the two videos side by side (sized from the window's height), controls, then a strip of move cards that scrolls sideways. */
+:root{--bg:#fafaf7;--fg:#1c1c1a;--mut:#6b6b66;--line:#d9d8d2;--acc:#1f6feb;--card:#fff;
+  --ok:#2b8a3e;--time:#b77700;--wrong:#c2255c;--gone:#6c757d}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#161615;--fg:#eceae4;--mut:#9a988f;--line:#3a3935;--acc:#6ea8ff;--card:#201f1d;
+  --ok:#3fa556;--time:#d09320;--wrong:#e0507f;--gone:#8b929a}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#161615;--fg:#eceae4;--mut:#9a988f;--line:#3a3935;--acc:#6ea8ff;--card:#201f1d;
+  --ok:#3fa556;--time:#d09320;--wrong:#e0507f;--gone:#8b929a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1280px;margin:0 auto;padding:10px 16px 16px;display:flex;flex-direction:column;gap:8px}
+header{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between;align-items:center}
+h1{font-size:17px;margin:0;text-wrap:balance}
+.sum{color:var(--mut);font-size:13px}.sum b{color:var(--fg);font-weight:600}
+.vids{display:flex;gap:8px;justify-content:center}
+figure{margin:0;width:min(calc(40vh * 0.5625),calc(50% - 4px));min-width:0}
+figcaption{font-size:12px;color:var(--mut);margin-top:2px;text-align:center}
+.vw{position:relative}.vw canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+video{width:100%;aspect-ratio:9/16;border-radius:8px;background:#000;display:block}
+.row{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:center}
+button,select{font:inherit;padding:4px 10px;border-radius:7px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,.strip:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.tabs{display:flex;gap:6px}.tabs button[aria-selected="true"]{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+label{display:flex;gap:5px;align-items:center;color:var(--mut)}
+.k{color:var(--mut);font-size:12px}
+.sw{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x proximity;scrollbar-width:auto}
+.card{flex:0 0 168px;scroll-snap-align:start;text-align:left;padding:7px 9px 8px;border-radius:9px;border:1px solid var(--line);border-top:4px solid var(--line);background:var(--card);display:flex;flex-direction:column;gap:3px;align-items:stretch}
+.card:hover{border-color:var(--acc)}
+.card.differ{border-top-color:var(--fg)}
+.card.on{outline:2px solid var(--acc);outline-offset:1px}
+.card .top{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.card .top b{font-size:15px}
+.card .g{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:2px}
+.card .why{font-size:12px;color:var(--mut);min-height:0;overflow-wrap:anywhere}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;color:#fff;font-size:12px;font-weight:600}
+.extra,.not{background:var(--gone)}.vw.mirror{transform:scaleX(-1)}
+.tabs{flex-wrap:wrap}.card.plain{flex-basis:118px}
+.correct{background:var(--ok)}.late,.early{background:var(--time)}.wrong{background:var(--wrong)}.missing{background:var(--gone)}
+.card.now{border-color:#1a73e8;box-shadow:0 0 0 3px #1a73e8,0 0 14px 2px rgba(26,115,232,.55);animation:flash .45s ease-out 1}
+@keyframes flash{0%{box-shadow:0 0 0 7px #7db4ff,0 0 26px 8px rgba(26,115,232,.95);background:#dcebff}100%{box-shadow:0 0 0 3px #1a73e8,0 0 14px 2px rgba(26,115,232,.55)}}
+@media (prefers-reduced-motion: reduce){.card.now{animation:none}}
+.gauge{display:block;margin-top:3px;font-size:11.5px;color:var(--mut);line-height:1.3}
+.gauge .bar{display:block;position:relative;height:8px;border-radius:4px;background:rgba(127,127,127,.25);margin:3px 0 12px}
+.gauge .fill{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:#2e9e5b}
+.gauge.over .fill{background:#d6336c}.gauge.near .fill{background:#e8a100}
+.gauge .lim{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--fg)}
+.gauge .limt{position:absolute;top:10px;transform:translateX(-50%);font-size:10px;white-space:nowrap}
+.gauge b{color:var(--fg)}
+</style></head><body><main>
+<header>
+  <h1>Side-by-side check, all dancers</h1>
+  <div class="tabs" role="tablist" aria-label="Dancer's video" id="tabs"></div>
+  <div class="sum" id="sum"></div>
+</header>
+
+<div class="vids">
+  <figure><div class="vw"><video id="a" playsinline preload="auto"></video><canvas id="ca"></canvas></div><figcaption>Reference · <span id="ta">0.00</span> s</figcaption></figure>
+  <figure><div class="vw"><video id="b" playsinline muted preload="auto"></video><canvas id="cb"></canvas></div><figcaption><span id="who"></span> · <span id="tb">0.00</span> s</figcaption></figure>
+</div>
+
+<div class="row">
+  <button id="prev" type="button">← Previous</button><button id="again" type="button">Replay</button><button id="next" type="button">Next →</button>
+  <button id="whole" type="button">Whole dance</button><button id="stop" type="button">Stop</button>
+  <label>Speed <select id="rate"><option value="1">1×</option><option value="0.75">0.75×</option><option value="0.5" selected>0.5×</option><option value="0.25">0.25×</option></select></label>
+  <label><input type="checkbox" id="loop"> repeat</label>
+  <label><input type="checkbox" id="hl" checked> highlight</label>
+  <label><input type="checkbox" id="err"> flagged moves only</label>
+  <label style="color:var(--fg);font-weight:600"><input type="checkbox" id="show"> show graders' labels</label>
+</div>
+
+<div class="strip" id="rows" tabindex="0" aria-label="Moves, scroll sideways"></div>
+
+<div class="row k" style="justify-content:flex-start">
+  <span>Click a move to play it. Playback starts a quarter second early and stops on the move's end pose in each video. Left and right arrow keys step through the moves.</span>
+  <span><span class="sw" style="background:var(--fg)"></span>dark top edge: the graders disagree</span>
+  <span><span class="sw" style="background:#ffe100"></span>original grader says watch</span>
+  <span><span class="sw" style="background:#ff4fa0"></span>limb the every-limb grader names</span>
+  <span><span class="sw" style="background:#00d5ff"></span>limb the one-limb grader names</span>
+  <span>Blue glow: the move being danced right now.</span> <span>Videos are lined up by the music alone. Sound is the reference's. The every-limb grader still over-flags real dancers.</span>
+</div>
+</main><script>
+const $=id=>document.getElementById(id),a=$('a'),b=$('b'),PAD=0.25;
+let D=null,V=null,cur=-1,seg=null,nowK=-1;
+const reveal={};  // per video: are the graders' labels showing
+const held={};   // each video is fetched whole and played from memory, so jumping to a move works on any host
+async function load(vid,file){vid.dataset.file=file;try{if(!held[file])held[file]=URL.createObjectURL(await (await fetch(file)).blob());if(vid.dataset.file===file)vid.src=held[file]}catch(e){vid.src=file}}
+const tally=c=>['correct','late','early','wrong','missing'].map(l=>[l,c[l]-(l==='wrong'?c.added:0)]).filter(x=>x[1]>0).map(x=>x[1]+' '+x[0]).join(', ')+(c.added?', '+c.added+' extra':'')+(c['not filmed']?', '+c['not filmed']+' not filmed':'');
+const open=()=>!!reveal[V.name];
+function tabs(){$('tabs').innerHTML=D.videos.map((v,i)=>`<button type="button" role="tab" aria-selected="${v===V}" data-i="${i}">${v.name}</button>`).join('')}
+function summary(){const lag=Math.abs(V.lag)<0.005?'on the music overall':Math.abs(V.lag).toFixed(2)+' s '+(V.lag>0?'behind':'ahead of')+' the music overall';
+ $('sum').innerHTML=open()?`Original: <b>${tally(V.counts.living)}</b> · One limb: <b>${tally(V.counts.onelimb)}</b> · Every limb: <b>${tally(V.counts.corridor)}</b> · ${lag}`:'Labels hidden. Judge each move by eye, then tick <b>show graders\' labels</b>.'}
+function choose(i){stop();V=D.videos[i];cur=-1;if(!(V.name in reveal))reveal[V.name]=!V.blind;load(b,V.file);$('who').textContent=V.name+(V.mirror?' (mirrored to match)':'');
+ b.parentElement.classList.toggle('mirror',V.mirror);$('show').checked=open();tabs();summary();render();$('rows').scrollLeft=0}
+function shown(){return [...document.querySelectorAll('#rows .card')].map(c=>+c.dataset.k)}
+function play(k){const r=V.cards[k];cur=k;const b0=r.b?r.b[0]-V.off:r.a[0],b1=r.b?r.b[1]-V.off:r.a[1];
+ seg={s:Math.max(0,-V.off,Math.min(r.a[0],b0)-PAD),e:Math.max(r.a[1],b1),hold:[r.a[1],r.b?r.b[1]:r.a[1]+V.off]};go();mark(true)}
+function whole(){cur=-1;seg={s:Math.max(0,-V.off),e:D.ref.t[D.ref.t.length-1]};go();mark()}
+function step(d){const ks=shown();if(!ks.length)return;const i=ks.indexOf(cur);play(ks[i<0?(d>0?0:ks.length-1):Math.max(0,Math.min(ks.length-1,i+d))])}
+function go(){seg.wait=0;seg.da=seg.db=0;a.pause();b.pause();a.playbackRate=b.playbackRate=+$('rate').value;a.currentTime=seg.s;b.currentTime=Math.max(0,seg.s+V.off);a.play().catch(()=>{});b.play().catch(()=>{})}
+function stop(){seg=null;a.pause();b.pause()}
+function idx(T,t){let lo=0,hi=T.length-1;while(lo<hi){const m=(lo+hi)>>1;if(T[m]<t)lo=m+1;else hi=m}return lo>0&&Math.abs(T[lo-1]-t)<Math.abs(T[lo]-t)?lo-1:lo}
+const BONES=[[5,7],[7,9],[6,8],[8,10],[11,13],[13,15],[12,14],[14,16]];
+function draw(x,r,f,js,colour,width){if(!js||!js.length)return;x.strokeStyle=colour;x.lineWidth=width;x.lineCap='round';
+ BONES.forEach(B=>{if(js.includes(B[0])&&js.includes(B[1])){x.beginPath();x.moveTo(f[B[0]][0]*r.width,f[B[0]][1]*r.height);x.lineTo(f[B[1]][0]*r.width,f[B[1]][1]*r.height);x.stroke()}});
+ js.forEach(j=>{x.beginPath();x.arc(f[j][0]*r.width,f[j][1]*r.height,width+3,0,7);x.lineWidth=2.5;x.stroke()})}
+function over(cv,vid,T,K,row,key){const r={width:cv.clientWidth,height:cv.clientHeight},dp=devicePixelRatio||1;if(cv.width!==Math.round(r.width*dp)||cv.height!==Math.round(r.height*dp)){cv.width=Math.round(r.width*dp);cv.height=Math.round(r.height*dp)}
+ const x=cv.getContext('2d');x.setTransform(dp,0,0,dp,0,0);x.clearRect(0,0,r.width,r.height);if(!row||!open()||!$('hl').checked)return;
+ const f=K[idx(T,vid.currentTime)];if(row.og)draw(x,r,f,row.og[key],'#ffe100',4);if(row.el)draw(x,r,f,row.el[key],'#ff4fa0',5);if(row.ol&&row.ol.label==='wrong'||row.ol&&/still off/.test(row.ol.why))draw(x,r,f,row.ol[key],'#00d5ff',3)}
+// the card of the move being danced right now (by the reference's clock) lights up blue: a flash as it starts, steady until it ends
+function live(){let k=-1;if(!a.paused&&!a.ended){const t=a.currentTime;k=V.cards.findIndex(r=>r.n!==null&&t>=r.a[0]&&t<r.a[1])}
+ if(k===nowK)return;nowK=k;document.querySelectorAll('#rows .card').forEach(c=>{const on=+c.dataset.k===k;c.classList.toggle('now',on);
+  if(on&&cur<0)c.scrollIntoView({inline:'center',block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})})}
+function tick(){if(V){live();const row=cur>=0?V.cards[cur]:null;over($('ca'),a,D.ref.t,D.ref.k,row,'ja');over($('cb'),b,V.t,V.k,row,'jb');
+ $('ta').textContent=a.currentTime.toFixed(2);$('tb').textContent=(b.currentTime+V.begins).toFixed(2);
+ if(seg){if(!seg.da&&!seg.db&&!a.paused&&!a.ended&&Math.abs((b.currentTime-V.off)-a.currentTime)>0.08)b.currentTime=Math.max(0,a.currentTime+V.off);
+  if(seg.wait){if(performance.now()>=seg.wait)go()}
+  else{const h=seg.hold;let done;
+   if(h){   // each video stops on its own end pose, the frame the graders judged, and waits there for the other one
+    if(!seg.da&&(a.ended||a.currentTime>=h[0]-0.012)){seg.da=1;a.pause();a.currentTime=h[0]}
+    if(!seg.db&&(b.ended||b.currentTime>=h[1]-0.012)){seg.db=1;b.pause();b.currentTime=h[1]}
+    done=seg.da&&seg.db}
+   else done=a.ended||b.ended||a.currentTime>=seg.e-0.012;
+   if(done){a.pause();b.pause();if($('loop').checked)seg.wait=performance.now()+800;else seg=null}}}}
+ requestAnimationFrame(tick)}
+function mark(scroll){document.querySelectorAll('#rows .card').forEach(c=>{const on=+c.dataset.k===cur;c.classList.toggle('on',on);c.setAttribute('aria-pressed',on);
+ if(on&&scroll)c.scrollIntoView({inline:'center',block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})})}
+// the one-limb check as a picture: the most-off limb at the end pose against the 50 degree limit (bar runs 0 to 100 degrees)
+const gauge=g=>{const m=g&&g.top;if(!m)return '';const d=m.deg-m.limit,c=d>0?'over':d>-10?'near':'';
+ return `<span class="gauge ${c}">Most-off limb at end pose: <b>${m.limb} ${m.deg}°</b><span class="bar"><span class="fill" style="width:${Math.min(100,m.deg)}%"></span><span class="lim" style="left:${m.limit}%"></span><span class="limt" style="left:${m.limit}%">limit ${m.limit}°</span></span><b>${d>0?d+'° over the limit':d===0?'exactly at the limit':-d+'° under the limit'}</b>${m.skipped?' (not judged here: the next move was not found)':''}</span>`};
+const line=(name,g)=>g?`<span class="g"><span class="k">${name}</span><span class="tag ${g.label.split(' ')[0]}">${g.label}</span></span>${g.why?'<span class="why">'+g.why+'</span>':''}`:'';
+const lab=g=>g?g.label:'none';
+function render(){nowK=-1;const o=open(),only=o&&$('err').checked;$('err').disabled=!o;$('hl').disabled=!o;
+ $('rows').innerHTML=V.cards.map((r,k)=>{
+  if(!o){if(r.n===null)return '';return `<button type="button" class="card plain" data-k="${k}" aria-pressed="false"><span class="top"><b>Move ${r.n}</b></span><span class="k">ref ${r.a[0].toFixed(2)}–${r.a[1].toFixed(2)} s</span></button>`}
+  if(only&&lab(r.og)==='correct'&&lab(r.ol)==='correct'&&lab(r.el)==='correct')return '';
+  const when=r.her?`${r.her[0].toFixed(2)}–${r.her[1].toFixed(2)} s`:'not found';
+  const other=r.og&&r.el&&r.og.span&&r.el.span&&Math.abs(r.og.span[1]-r.el.span[1])>0.05?`<span class="why">every-limb grader pairs it at ${r.el.span[0].toFixed(2)}–${r.el.span[1].toFixed(2)} s</span>`:'';
+  return `<button type="button" class="card${lab(r.og)!==lab(r.el)||lab(r.og)!==lab(r.ol)?' differ':''}" data-k="${k}" aria-pressed="false" aria-label="${r.n===null?'Extra stop':'Move '+r.n}: original ${lab(r.og)}, one limb ${lab(r.ol)}, every limb ${lab(r.el)}"><span class="top"><b>${r.n===null?'Extra stop':'Move '+r.n}</b><span class="k">${when}</span></span>${line('Original',r.og)}${line('One limb',r.ol)}${gauge(r.ol)}${line('Every limb',r.el)}${other}</button>`}).join('');mark()}
+$('rows').addEventListener('click',e=>{const c=e.target.closest('.card');if(c)play(+c.dataset.k)});
+$('tabs').addEventListener('click',e=>{const t=e.target.closest('button');if(t)choose(+t.dataset.i)});
+$('err').onchange=render;$('stop').onclick=stop;$('whole').onclick=whole;$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+$('show').onchange=e=>{reveal[V.name]=e.target.checked;const keep=cur>=0?V.cards[cur].n:null;summary();render();cur=keep===null?-1:V.cards.findIndex(c=>c.n===keep);mark()};
+$('again').onclick=()=>{if(cur>=0)play(cur);else whole()};
+$('rate').onchange=e=>{a.playbackRate=b.playbackRate=+e.target.value};
+document.addEventListener('keydown',e=>{if(e.target.tagName==='SELECT'||e.target.tagName==='INPUT')return;if(e.key==='ArrowLeft'){e.preventDefault();step(-1)}if(e.key==='ArrowRight'){e.preventDefault();step(1)}});
+fetch('data.json').then(r=>r.json()).then(d=>{D=d;load(a,D.ref.file);choose(D.videos.length-2);tick()}).catch(()=>{$('sum').textContent='The page could not load its data. Reload to try again.'});
+</script></body></html>

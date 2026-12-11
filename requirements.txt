@@ -1,0 +1,14 @@
+# Grading, tests and figures. Installed in .venv (Python 3.13).
+numpy
+scipy
+av
+matplotlib
+opencv-python
+pytest
+
+# Pose extraction (baseline/code/pose_test.py) also needs torch, transformers and pillow. Those are large,
+# so they are not installed here. Put them in a second environment and hand its python to the tools
+# with --pose-python (docs/HOW_TO_USE.md says how).
+
+# Building the report as a Word file (report/build_report_v3.py)
+python-docx

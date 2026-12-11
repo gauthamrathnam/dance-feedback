@@ -1,0 +1,125 @@
+{
+ "note": "Made by tools/validation_figures.py --collect. Letters: C correct, E early, L late, W wrong, M missing. 'held' lists moves where the one-limb grader carries a note about a limb still out of place. 'arrival' is seconds after the music (negative is early); null where the learner has no stop for the move.",
+ "videos": {
+  "L4": {
+   "mine": "CCCCMEEEEEEEEELC",
+   "original": {
+    "before": "LLLLMCCCCCCEECLL",
+    "after": "LCCCMEEEEEEEEELL",
+    "held_before": [],
+    "held_after": []
+   },
+   "arrival": [
+    0.18,
+    0.03,
+    -0.05,
+    -0.13,
+    null,
+    -0.39,
+    -0.46,
+    -0.51,
+    -0.48,
+    -0.47,
+    -0.54,
+    -0.62,
+    -0.61,
+    -0.38,
+    0.36,
+    0.36
+   ],
+   "usual_gap": -0.43,
+   "one_limb": {
+    "before": "LLLLMCWCWCCEECLL",
+    "after": "LCCCMEWEWEEEEELL",
+    "held_before": [],
+    "held_after": []
+   }
+  },
+  "L5": {
+   "mine": "ECECMEEEEEEEMEWM",
+   "original": {
+    "before": "CLLLMCCCCCLMCCCW",
+    "after": "EEEEMEEEEECMEEEW",
+    "held_before": [],
+    "held_after": []
+   },
+   "arrival": [
+    -0.32,
+    -0.18,
+    -0.21,
+    -0.16,
+    null,
+    -0.43,
+    -0.43,
+    -0.44,
+    -0.43,
+    -0.53,
+    -0.01,
+    null,
+    -0.52,
+    -0.56,
+    -0.57,
+    0.54
+   ],
+   "usual_gap": -0.43,
+   "one_limb": {
+    "before": "CLLLMWWCCCLMCCWW",
+    "after": "EEEEMWWEEECMEEWW",
+    "held_before": [
+     7,
+     8,
+     9
+    ],
+    "held_after": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  "V1": {
+   "mine": "CCCCWWWWWCCCCCCC",
+   "original": {
+    "before": "CCCCCCCCCCCCCCCC",
+    "after": "CCCCCCCCCCCCCCCC",
+    "held_before": [],
+    "held_after": []
+   },
+   "arrival": [
+    -0.12,
+    -0.1,
+    -0.12,
+    -0.09,
+    -0.11,
+    -0.02,
+    -0.08,
+    -0.09,
+    0.01,
+    -0.1,
+    -0.03,
+    -0.1,
+    -0.03,
+    0.03,
+    -0.14,
+    -0.13
+   ],
+   "usual_gap": -0.09,
+   "one_limb": {
+    "before": "CCCCWCCCCCCCCCCC",
+    "after": "CCCCWCCCCCCCCCCC",
+    "held_before": [
+     6,
+     7,
+     8,
+     9
+    ],
+    "held_after": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  }
+ }
+}
