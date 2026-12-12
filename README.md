@@ -2,7 +2,7 @@
 
 Compares a learner's phone video of a dance with the choreographer's reference video and says, move by move, what was correct, late, early, wrong or missing, which body part, and when.
 
-Final project for DATASCI 507 (University of Michigan, Fall 2026). The report is in [`report/`](report/).
+Final project for DATASCI 507. The report is in [`report/`](report/).
 
 ## Hello! Try it while you read and grade
 
@@ -151,7 +151,7 @@ Extract keypoints from a new video (also needs `torch`, `transformers` and `pill
 python baseline\code\pose_test.py my_video.mov
 ```
 
-## What is in this repository, and what is not
+## What is in this repository
 
 | Folder | Holds |
 |---|---|
@@ -169,4 +169,4 @@ python baseline\code\pose_test.py my_video.mov
 
 ## Use of AI
 
-This project was built with Claude (Anthropic). See the report for who did what.
+This project was built with Fable 5.2 and Opus 5.5
