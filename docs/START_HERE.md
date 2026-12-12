@@ -1,6 +1,6 @@
 # Start here
 
-> **In the public copy.** This file is part of the working record of the private project and is kept as it was written, for the choreographer. It names files that are not published (the videos, the learners' tracks and results, notes about learners) and says that the project stays on one laptop. All of that is about the private project. This copy holds none of it.
+> **In the public copy.** This file is part of the working record of the private project and is kept as it was written, for the choreographer. It names files that are not published (the learners' tracks and results, notes about learners) and says that the project stays on one laptop. All of that is about the private project. This copy holds none of it.
 
 This folder is how the project explains itself to you. Everything that is done gets written down here, in plain language, with a way for you to check it yourself.
 

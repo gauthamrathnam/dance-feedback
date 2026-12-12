@@ -1,6 +1,6 @@
 # Journal
 
-> **In the public copy.** This file is part of the working record of the private project and is kept as it was written, for the choreographer. It names files that are not published (the videos, the learners' tracks and results, notes about learners) and says that the project stays on one laptop. All of that is about the private project. This copy holds none of it.
+> **In the public copy.** This file is part of the working record of the private project and is kept as it was written, for the choreographer. It names files that are not published (the learners' tracks and results, notes about learners) and says that the project stays on one laptop. All of that is about the private project. This copy holds none of it.
 
 Newest entry first. Each entry says what was done, why, what the evidence was, and what comes next. Evidence means a command you can run and the numbers it printed.
 
@@ -493,3 +493,16 @@ gave each of their moves, and your verdicts on L4 and L5 move by move (Fig. 4). 
 **Not checked.** The two pages were tested by a helper in a browser without a person clicking; nobody has yet
 double-clicked the feedback page in everyday Chrome. A video with a changing frame rate, slow-motion video, and a
 second dance are untested.
+
+**Published.** At 7:06 pm the copy went to GitHub as a new public repository:
+https://github.com/gauthamrathnam/dance-feedback. It holds one commit, shown there as made by you and Claude together.
+The folder `dance-feedback-github` on the laptop is linked to it. The project folder itself is linked to nothing and
+stays private. `report/github_link.txt` holds the link for the submission.
+
+**To change something after publishing.** Change it in the project folder as usual. The copy is then made again from
+scratch, checked, laid over the linked folder and pushed. Nothing is edited by hand in the linked folder, so the check
+cannot be skipped.
+
+**Videos added, same evening.** You said that everyone in the videos agreed to be seen and shared. The nine videos are now in the
+public copy under `data/videos/`, with the side-by-side clips from the blind judging, and the README and the report say so.
+The learners' keypoint tracks are still left out; they can be recomputed from the videos.

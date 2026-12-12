@@ -1,6 +1,6 @@
 # Decisions
 
-> **In the public copy.** This file is part of the working record of the private project and is kept as it was written, for the choreographer. It names files that are not published (the videos, the learners' tracks and results, notes about learners) and says that the project stays on one laptop. All of that is about the private project. This copy holds none of it.
+> **In the public copy.** This file is part of the working record of the private project and is kept as it was written, for the choreographer. It names files that are not published (the learners' tracks and results, notes about learners) and says that the project stays on one laptop. All of that is about the private project. This copy holds none of it.
 
 Every choice that shapes what the tool says, with who made it and why. Three parts: decisions that are **open and yours to make**, decisions **you** have made, and decisions made **in the build**.
 

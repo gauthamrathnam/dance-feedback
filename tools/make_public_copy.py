@@ -40,16 +40,17 @@ TEXT = (".md", ".py", ".txt", ".json", ".ps1", ".html", ".ini", ".csv", ".js", "
 MEDIA = (".mov", ".mp4", ".m4v", ".avi", ".mkv", ".webm", ".wav", ".mp3", ".m4a", ".aac", ".jpg", ".jpeg", ".heic", ".gif", ".npy")
 ALLOWED = TEXT + (".png", ".npz", ".docx", ".pdf", ".gitignore", ".gitattributes")
 DANCE_FILE = "data/dances/dance1/dance.json"
+VIDEOS = "data/videos"
 ME = "tools/make_public_copy.py"
 PLACEHOLDER = "track not included in the public copy"
 NOT_HERE = "(not in the public copy)"
 BANNERED = ["docs/JOURNAL.md", "docs/DECISIONS.md", "docs/START_HERE.md"]
 BANNER = ("> **In the public copy.** This file is part of the working record of the private project and is kept as it was "
-          "written, for the choreographer. It names files that are not published (the videos, the learners' tracks and "
+          "written, for the choreographer. It names files that are not published (the learners' tracks and "
           "results, notes about learners) and says that the project stays on one laptop. All of that is about the "
           "private project. This copy holds none of it.")
 NOTES = {   # a note under the title of a document that reads differently without the learners' videos and tracks
-    "docs/LABELLING.md": "> **In the public copy.** The judging page plays the learners' videos, which are not published, "
+    "docs/LABELLING.md": "> **In the public copy.** The judging page needs working files that are not in this copy, "
                          "so the commands below cannot be run here. The page and its small server are in `tools/labeling/`.",
     "docs/lessons/README.md": "> **In the public copy.** The practice scripts of lessons 2 and 4 read a learner's track, which "
                               "is not published, so they stop with a \"file not found\" message here. The other nine run as written."}
@@ -65,6 +66,19 @@ def read(path):
 
 def write(path, text, windows):
     path.write_bytes((text.replace("\n", "\r\n") if windows else text).encode("utf-8", errors="surrogateescape"))
+
+
+def copy_videos(dest):
+    """The videos, shared with every dancer's permission, and the side-by-side clips made for the blind judging."""
+    (dest / VIDEOS / "side_by_side").mkdir(parents=True, exist_ok=True)
+    for path in sorted((ROOT / "data" / "videos").iterdir()):
+        if path.suffix.lower() in (".mov", ".mp4"):
+            shutil.copy2(path, dest / VIDEOS / path.name)
+    for path in sorted((ROOT / "out" / "blind" / "dance1").glob("L*.mp4")):
+        shutil.copy2(path, dest / VIDEOS / "side_by_side" / f"{path.stem}_beside_reference.mp4")
+    ignore = dest / ".gitignore"; text, windows = read(ignore)
+    keep = [row for row in text.split("\n") if row not in ("*.mov", "*.MOV", "*.mp4") and not row.startswith("# Videos are large")]
+    write(ignore, "\n".join(keep), windows)
 
 
 def copy_files(dest):
@@ -154,11 +168,12 @@ def check(dest, private_notes):
         rel = p.relative_to(dest).as_posix(); kind = p.suffix.lower() or p.name
         if any(word in rel for word in LEAVE_OUT):
             wrong.append(f"{rel}: a file that was to be left out")
-        if kind in MEDIA or kind not in ALLOWED:
+        video = rel.startswith(VIDEOS + "/") and kind in (".mov", ".mp4")
+        if not video and (kind in MEDIA or kind not in ALLOWED):
             wrong.append(f"{rel}: a kind of file that does not belong in the copy")
         if kind == ".npz" and not rel.startswith("data/tracks/"):
             wrong.append(f"{rel}: movement data outside data/tracks")
-        if p.stat().st_size > 5_000_000:
+        if p.stat().st_size > (95_000_000 if video else 5_000_000):
             wrong.append(f"{rel}: {p.stat().st_size / 1e6:.1f} MB, too large to be code, text or a figure")
         if kind in TEXT:
             text = p.read_bytes().decode("utf-8", errors="replace")
@@ -192,6 +207,7 @@ def main():
     private_notes = describe_dance(dest)           # first, so that the notes on learners are never in the folder at all
     copy_files(dest)
     clean_text(dest)
+    copy_videos(dest)
     own_tracks(dest)
     wrong, files = check(dest, private_notes)
     print(f"wrote {len(files)} files, {sum(p.stat().st_size for p in files) / 1e6:.1f} MB, to {dest}")
@@ -203,7 +219,7 @@ def main():
         for line in wrong:
             print("   " + line)
         raise SystemExit(1)
-    print("checked: no videos or sound, no learner tracks or notes, no user folder name, only the choreographer's own tracks")
+    print("checked: videos only in data/videos, no learner tracks or notes, no user folder name, only the choreographer's own tracks")
 
 
 if __name__ == "__main__":

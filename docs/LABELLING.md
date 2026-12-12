@@ -1,6 +1,6 @@
 # How to do the blind judging
 
-> **In the public copy.** The judging page plays the learners' videos, which are not published, so the commands below cannot be run here. The page and its small server are in `tools/labeling/`.
+> **In the public copy.** The judging page needs working files that are not in this copy, so the commands below cannot be run here. The page and its small server are in `tools/labeling/`.
 
 You watch each learner beside your reference and say what *you* see, move by move, without seeing anything the tool said. These judgments are the ground truth every grader is measured against ([lesson 7](lessons/07-blind-judgments-and-agreement.md)).
 

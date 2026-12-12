@@ -193,8 +193,8 @@ para("The data are phone videos of one routine that I choreographed: my referenc
      "per second with the song audible. Four videos (C1, C2, L1, L2) form the training set: I reviewed them with the graders' labels "
      "visible and changed the rules in response. The validation set is L3, L4 and L5 ")
 doc.paragraphs[-1].add_run("and one new take of my own, V1, ")
-doc.paragraphs[-1].add_run("judged with the labels hidden after the code was frozen. Learners' videos and keypoints are not in the public "
-                           "repository, because they show and describe real people.")
+doc.paragraphs[-1].add_run("judged with the labels hidden after the code was frozen. The videos are in the repository (data/videos), shared "
+                           "with every dancer's permission; learners' keypoints can be recomputed from them.")
 sub("C. Pipeline")
 figure("fig1_pipeline.png", "The pipeline. Shaded boxes are the pretrained Hugging Face models.")
 para("Pose extraction. RT-DETR finds the dancer in every frame and ViTPose-Base returns 17 keypoints with a confidence each; the "

@@ -4,10 +4,6 @@ __pycache__/
 *.pyc
 .pytest_cache/
 
-# Videos are large and show real people: kept on disk, never in git
-*.mov
-*.MOV
-*.mp4
 
 # Things the tools regenerate
 out/

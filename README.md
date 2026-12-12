@@ -113,11 +113,13 @@ python baseline\code\pose_test.py my_video.mov
 | `tools/` | command-line scripts |
 | `tests/` | the test suite |
 | `baseline/code/` | the first version of the tool, frozen, including the pose-extraction script |
-| `data/` | the dance's description and hand marks, and the choreographer's own keypoint tracks |
+| `data/` | the dance's description and hand marks, the choreographer's own keypoint tracks, and the videos |
 | `docs/` | lessons that explain every idea in plain language, the work journal and the design decisions |
 | `report/` | the report, its figures and the scripts that make them |
 
-**Not included, on purpose:** the videos, and the learners' keypoints, tracks and stored results. They show and describe real people who did not agree to be published. The choreographer's own tracks are included without their sound, because the sound is a commercial song; the music offsets measured with the sound are saved in `data/tracks/music_offsets.json`. Tests that need the missing data are skipped and say so (77 run, 25 are skipped).
+**The videos** are in `data/videos/`, shared with the permission of everyone in them. Reference: `IMG_1457`. The choreographer's later takes: `IMG_1540` (C1), `IMG_1541` (C2), `IMG_1549` (V1). Learners: `IMG_1462` (L1), `IMG_1496` (L2), `IMG_3625` (L3), `IMG_3041` (L4), `IMG_8180` (L5). `data/videos/side_by_side/` plays each learner beside the reference.
+
+**Not included:** the learners' keypoint tracks and stored results; `baseline\code\pose_test.py` recomputes the keypoints from the videos. The choreographer's own tracks are included without their sound; the music offsets measured with the sound are saved in `data/tracks/music_offsets.json`. Tests that need the missing data are skipped and say so (77 run, 25 are skipped).
 
 ## Use of AI
 
