@@ -99,7 +99,7 @@ To extract keypoints from a single video outside a dance folder (needs `torch`, 
 | `tests/` | pytest suite; `tests/golden/` pins stored results so a rule change cannot shift labels unnoticed |
 | `baseline/code/` | the first version of the tool, frozen, including the pose-extraction script |
 | `data/` | the dance's description and hand marks, the choreographer's own keypoint tracks, and the videos |
-| `docs/` | `HOW_TO_USE.md`, the design decisions (`DECISIONS.md`), the work journal, and lessons written for the author while learning Python |
+| `docs/` | `HOW_TO_USE.md`, the design decisions (`DECISIONS.md`), the work journal, and lessons that explain each idea |
 | `report/` | the report, its figures and the scripts that make them |
 
 **The videos** are in `data/videos/`, shared with the permission of everyone in them. Reference: `IMG_1457`. The choreographer's later takes: `IMG_1540` (C1), `IMG_1541` (C2), `IMG_1549` (V1). Learners: `IMG_1462` (L1), `IMG_1496` (L2), `IMG_3625` (L3), `IMG_3041` (L4), `IMG_8180` (L5). `data/videos/side_by_side/` plays each learner beside the reference.
