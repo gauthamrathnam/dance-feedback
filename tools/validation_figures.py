@@ -121,7 +121,7 @@ def timing(data):
             else:
                 ax.plot(k, t, marker=marker, ms=4.2, mfc=colour if call in "EL" else "white", mec=colour, mew=1.0, zorder=3)
         last = max(k for k, t in enumerate(video["arrival"], 1) if t is not None)
-        ax.text(last + 0.45, video["arrival"][last - 1], who if who != "V1" else "V1 (me)", fontsize=7, va="center")
+        ax.text(last + 0.45, video["arrival"][last - 1], who, fontsize=7, va="center")
     ax.set_xlim(0.4, 18.3); ax.set_ylim(-0.72, 0.66)
     ax.set_xticks(range(1, MOVES + 1)); ax.set_xticklabels([str(k) for k in range(1, MOVES + 1)], fontsize=6.5)
     ax.set_yticks([-0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6])
@@ -137,7 +137,7 @@ def grid(data):
                       ("Original, after", "original", "after"), ("One-limb, after", "one_limb", "after")]),
               ("L5", [("Original, before", "original", "before"), ("One-limb, before", "one_limb", "before"),
                       ("Original, after", "original", "after"), ("One-limb, after", "one_limb", "after")]),
-              ("V1 (me)", [("Original", "original", "after"), ("One-limb", "one_limb", "after")])]
+              ("V1", [("Original", "original", "after"), ("One-limb", "one_limb", "after")])]
     lines = sum(len(rows) + 1 for _, rows in panels) + 0.55 * (len(panels) - 1) + 1.0 + 4.3   # rows, gaps, column numbers, key
     cell = 0.138                                                # inches: 16 cells and the row names fill one column
     fig = plt.figure(figsize=(W, lines * cell * 1.12))
@@ -162,7 +162,7 @@ def grid(data):
     for n, (who, rows) in enumerate(panels):
         video = data["videos"][who.split()[0]]
         ax.text(-left + 0.1, y + 0.53, who, ha="left", va="center", fontsize=7.5, fontweight="bold")
-        ax.text(-0.25, y + 0.53, "My verdict", ha="right", va="center", fontsize=7)
+        ax.text(-0.25, y + 0.53, "Choreographer", ha="right", va="center", fontsize=7)
         for k, letter in enumerate(video["mine"]):
             draw(k, y, letter)
         y += 1.0
@@ -188,7 +188,7 @@ def grid(data):
             ha="left", va="center", fontsize=6.5)
     y += 1.25
     draw(-left + 0.1, y, "C", boxed=True)
-    ax.text(-left + 1.35, y + 0.53, "boxed: the grader's label differs from my verdict", ha="left", va="center", fontsize=6.5)
+    ax.text(-left + 1.35, y + 0.53, "boxed: the grader's label differs from the choreographer's verdict", ha="left", va="center", fontsize=6.5)
     fig.savefig(OUT / "fig7_grid.png"); plt.close(fig)
 
 
