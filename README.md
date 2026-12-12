@@ -4,6 +4,52 @@ Compares a learner's phone video of a dance with the choreographer's reference v
 
 Final project for DATASCI 507 (University of Michigan, Fall 2026). The report is in [`report/`](report/).
 
+## Hello! Try it while you read and grade
+
+While you read the code and the report, you are welcome to run the tool yourself on the videos in this repository. It takes about 20 minutes, most of it waiting for installs and for the body finder. You will use the two screens the choreographer and the learner would use: the page where the choreographer marks the moves, and the page that plays each learner beside the reference with feedback on every move.
+
+You need Windows, [Python 3.12 or 3.13](https://www.python.org/downloads/) and about 3 GB of free disk space. Run each command in PowerShell.
+
+**1. Download the project.** On this page click **Code**, then **Download ZIP**, unzip it, and open PowerShell in the unzipped folder (or `git clone` it).
+
+**2. Install what it needs** (about 1 GB, done once):
+
+```powershell
+python -m venv .venv
+```
+
+```powershell
+.venv\Scripts\python.exe -m pip install -r requirements.txt torch transformers pillow
+```
+
+**3. Make a dance folder** with the choreographer's video as the reference and two learners to grade:
+
+```powershell
+mkdir my_dance\reference, my_dance\trainee
+```
+
+```powershell
+copy data\videos\IMG_1457.mov my_dance\reference\ ; copy data\videos\IMG_1496.mov my_dance\trainee\ ; copy data\videos\IMG_8180.mov my_dance\trainee\
+```
+
+**4. Mark the moves of the reference.** This finds the body in the video (the first run also downloads two models, about 520 MB), guesses where each move ends, and opens the marks page in your browser:
+
+```powershell
+.venv\Scripts\python.exe tools\make_reference.py my_dance
+```
+
+On the page, play the video, look at the speed graph, and fix the marks: drag a blue line to move a mark, or press **S** or **E** to add one where the video is paused. The choreographer's own marks found 16 moves; the first guess usually finds 15. Press **Save**, then press Ctrl+C in PowerShell.
+
+**5. Grade the learners.** This grades every video in `my_dance\trainee\` and opens the feedback page:
+
+```powershell
+.venv\Scripts\python.exe tools\grade_folder.py my_dance
+```
+
+Pick a learner at the top, then click any move to watch that move side by side, with the label (correct, late, early, wrong or missing) and the reason. The same feedback is written as text in `my_dance\feedback\`.
+
+To try other videos, put any of the files from `data\videos\` in the trainee folder and run step 5 again; the paragraph **The videos** near the end of this page says who is in each. Full directions for your own videos are in [`docs/HOW_TO_USE.md`](docs/HOW_TO_USE.md).
+
 ## How it works
 
 1. **Pose extraction** with two pretrained Hugging Face models: RT-DETR (`PekingU/rtdetr_r50vd_coco_o365`) finds the dancer, ViTPose (`usyd-community/vitpose-base-simple`) returns 17 body keypoints per frame. No model is trained.
