@@ -37,21 +37,21 @@ Keypoints are cached in `my_dance\work\`, so each video goes through the pose mo
 
 ## How it works
 
-1. **Pose extraction** with two pretrained Hugging Face models, used as is: RT-DETR (`PekingU/rtdetr_r50vd_coco_o365`) for the person box, ViTPose (`usyd-community/vitpose-base-simple`) for 17 COCO keypoints per frame. Nothing is trained or fine-tuned.
-2. **Normalisation**: keypoints under 0.5 confidence are treated as unseen (interpolated for continuity, zero weight in comparisons); tracks are smoothed over 7 frames, centred on the hips and scaled by torso length.
-3. **Segmentation**: a move ends at a stop, a local minimum of mean joint speed. The choreographer corrects the reference's boundaries once, by hand.
-4. **Music sync**: cross-correlation of the two soundtracks' onset envelopes gives the time offset between the videos.
-5. **Alignment**: dynamic programming (Needleman-Wunsch style) pairs the learner's stops with the reference's end poses, in order, at the lowest total cost. An unpaired pose is a missing move; an unpaired stop is an added one.
-6. **Grading**: each paired move is checked for position at the end pose and for timing against the music.
+1. **Pose extraction** with two pretrained Hugging Face models: RT-DETR (`PekingU/rtdetr_r50vd_coco_o365`) finds the dancer, ViTPose (`usyd-community/vitpose-base-simple`) returns 17 body keypoints per frame. No model is trained.
+2. **Clean-up**: keypoints are smoothed, centred on the hips and scaled by torso length.
+3. **Moves**: a move ends where body speed dips (a stop). The choreographer marks the reference's moves once.
+4. **Music sync**: the two soundtracks are lined up.
+5. **Matching**: dynamic programming pairs the learner's stops with the reference's poses.
+6. **Grading**: each paired move is checked for position and timing.
 
 Two graders share steps 1 to 5 and differ in step 6. The one-limb grader is the final one; the original is where it started, kept for comparison:
 
 | Name | Flag | Position is wrong when |
 |---|---|---|
-| Original | `--grader living` | the weighted mean difference over limbs and joints exceeds 35°. Weights come from how far each limb turns in the reference's own move: `0.25 + min(turn / 45°, 1)` |
-| One-limb | `--grader onelimb` | as the original, or any one clearly seen limb is more than 50° off at the end pose, or a joint is bent 24° or more where the reference's is straight. A held error is reported once, where it starts |
+| Original | `--grader living` | the weighted average over limbs is more than 35° off |
+| One-limb | `--grader onelimb` | as the original, or any one clearly seen limb is more than 50° off at the pose |
 
-Both call a move late or early when it arrives more than 0.15 s off the music, and missing when the learner never stops at the pose and a limb is more than 45° off in passing. All thresholds are constants at the top of [`dancefb/compare.py`](dancefb/compare.py) and [`dancefb/onelimb.py`](dancefb/onelimb.py), set by hand from the choreographer's review of real videos; the report says where each came from.
+The limits are set by hand at the top of [`dancefb/compare.py`](dancefb/compare.py) and [`dancefb/onelimb.py`](dancefb/onelimb.py); the report says where each came from.
 
 ## Results in brief
 
@@ -90,7 +90,7 @@ To extract keypoints from a single video outside a dance folder (needs `torch`, 
 
 | Path | Holds |
 |---|---|
-| `dancefb/compare.py` | the original grader, and the shared steps: normalisation, stops, music sync, alignment, timing |
+| `dancefb/compare.py` | the original grader, and the steps both graders share |
 | `dancefb/onelimb.py` | the final grader: wraps `compare.py` and adds the per-limb checks |
 | `dancefb/run.py` | `grader(name)` and `grade_pair(...)`: the entry points the tools and tests use |
 | `dancefb/folder.py`, `marks_server.py`, `feedback_page.py` | the dance-folder workflow and the two local pages |
