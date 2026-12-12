@@ -53,9 +53,8 @@ tr.now td{background:var(--seg2)}
   <p class="k">Keys: space play/pause &middot; &larr; &rarr; one frame &middot; S a move starts here &middot; E a move ends here &middot; Shift+&larr; &rarr; move the selected mark one frame</p>
 </section>
 <section>
-  <h1>Mark the moves of <span id="name">your reference</span></h1>
-  <p>Each move should end where the dancer arrives in a pose. Click or drag on the plot to move the video; drag a blue line to move that mark.
-  Press S or E (or the buttons) to add a mark at the video's frame; it splits the move it falls in. Press Save when you are done.</p>
+  <h1>Mark the moves of your Target Video!</h1>
+  <p>Mark the start of your first move, then mark the end of your first move and the start of your second move on the same time. Keep going until you reach the end of your dance! the movement speed graph helps you find the start and ends of your moves. Fine tune by adjusting the exact time in the move rows below.</p>
   <canvas id="c" tabindex="0" aria-label="Timeline: body speed, the moves, and the marks. Click to move the video there."></canvas>
   <div class="row">
     <button id="ms" class="p">A move starts here (S)</button>
@@ -278,7 +277,7 @@ addEventListener("resize", size);
 fetch("/marks").then(r => r.json()).then(d => {
   F = d.frames; S = d.speed; T0 = d.start; TN = d.duration; SM = Math.max(...S) * 1.08 || 1;
   stops = d.stops; auto = toMarks(d.automatic); B = toMarks(d.moves); saved = d.saved ? B.slice() : [];
-  $("name").textContent = d.name;
+  document.title = "Mark the moves of " + d.name;
   size(); render();
   if (!d.saved) say("These are the automatic marks; they are not saved yet.");
   requestAnimationFrame(loop);
