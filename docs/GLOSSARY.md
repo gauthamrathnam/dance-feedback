@@ -58,7 +58,7 @@ Terms as they are used in this project. Dance terms first, then measuring terms,
 
 **Beat.** One pulse of the music. Dance 1's song is 133 beats a minute, so a beat is 0.451 s. Measured from the sound by `tools/tempo.py`.
 
-**Corridor.** The replacement being tried for the single pose difference: for each limb, the path it should take through a move with a margin either side. A limb is right if it stays inside its corridor. (Lessons 8 to 10. Not the default yet.)
+**Corridor.** The idea behind the every-limb grader, tried and dropped (its code was removed): for each limb, the path it should take through a move with a margin either side. A limb is right if it stays inside its corridor. (Lessons 8 to 10. Not the default yet.)
 
 ## Testing
 

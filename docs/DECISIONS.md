@@ -213,3 +213,11 @@ on V1. Agreement with his blind verdicts on L4, L5 and V1 (48 moves) went from 1
 from 22 to 36 for the one-limb grader; this is not a blind test for L4 and L5, because the rule was changed with their
 verdicts in view. The pattern had been noticed on 10 December and kept in a sealed note so the judging stayed blind.
 Not fixed: pairing a dancer who falls a whole move behind (L3) or skips twice (L5, moves 11 to 13).
+
+## B24. One grader is delivered: the one-limb grader (11 December 2026)
+
+Decided by the choreographer. The hand-in delivers the one-limb grader. The original grader is kept because the one-limb
+grader runs it and adds its checks, and because the report compares the two. The every-limb grader (B9, B12, B13 and B15; lessons 8
+to 10) and its own way of pairing were removed from the code. Their numbers stay in the report as the record of what was
+tried and dropped: 185 of 189 planted mistakes caught, and 8 to 14 of 16 moves called wrong for every real learner. They
+cannot be re-run from the public copy; the code is in this project's history.

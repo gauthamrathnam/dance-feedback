@@ -24,7 +24,7 @@ ref, learner = dance.reference_track(), load_track(VIDEO)
 marks = compare.read_marks(dance.marks_path())
 
 results = {}
-for name in ("living", "onelimb", "corridor"):
+for name in ("living", "onelimb"):
     grader = onelimb if name == "onelimb" else run.grader(name)
     results[name], _, _ = run.grade_pair(grader, ref, learner, marks, dance.reference_camera, None)
 
@@ -36,9 +36,9 @@ for limb, off in zip(compare.LIMB_NAMES, row["one_limb"]["off"]):
 original = next(r for r in results["living"]["rows"] if r["ref"] == MOVE)
 print(f"The original grader's one number for this move: {original['pose_diff']:.0f} (its limit is {compare.T_POSE:.0f})\n")
 
-print(f"{'move':>4}  {'original':10}{'onelimb':10}{'every limb':12}what onelimb adds")
+print(f"{'move':>4}  {'original':10}{'onelimb':10}what onelimb adds")
 for n in range(1, 17):
-    labels = [next((r["label"] for r in results[g]["rows"] if r["ref"] == n), "-") for g in ("living", "onelimb", "corridor")]
+    labels = [next((r["label"] for r in results[g]["rows"] if r["ref"] == n), "-") for g in ("living", "onelimb")]
     mine = next((r for r in results["onelimb"]["rows"] if r["ref"] == n), None)
     extra = ""
     if mine and mine.get("one_limb"):
@@ -46,4 +46,4 @@ for n in range(1, 17):
             extra = ", ".join(mine["parts"])
         elif mine["one_limb"]["carried"]:
             extra = f"{', '.join(mine['one_limb']['carried'])} still off (same mistake, not flagged again)"
-    print(f"{n:>4}  {labels[0]:10}{labels[1]:10}{labels[2]:12}{extra}")
+    print(f"{n:>4}  {labels[0]:10}{labels[1]:10}{extra}")

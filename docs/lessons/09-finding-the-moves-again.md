@@ -1,5 +1,7 @@
 # Lesson 9: Finding the moves again, and correcting the ruler
 
+> **Note, 11 December 2026.** The every-limb grader and the second way of pairing in this lesson were dropped (report, Section V-A) and their code was removed from the project. The lesson stays as a record of what was tried; its try-it script is gone.
+
 *This lesson was corrected the day it was written, after an independent review. The numbers below are today's. [Lesson 10](10-getting-the-work-checked.md) says what was wrong and how it was found.*
 
 **In one sentence.** The tool now looks for each of your poses both where the learner stops and where they pass through it, and of the six things tried in this round, three were measured, found worse, and thrown away.
@@ -119,11 +121,11 @@ And one thing cannot be judged yet. With the new pairing under the *original's* 
 
 ## Where it is in the code
 
-- [dancefb/pairing.py](../../dancefb/pairing.py): `pass_throughs()` finds the dips, `match()` does the pairing, `find_poses()` puts them together. The top of the file lists what was tried and dropped.
+- dancefb/pairing.py (not in the public copy): `pass_throughs()` finds the dips, `match()` does the pairing, `find_poses()` puts them together. The top of the file lists what was tried and dropped.
 - [dancefb/compare.py](../../dancefb/compare.py): `compare(..., find=None)`. Left out, it is the original, unchanged. A test checks that.
-- [dancefb/corridor.py](../../dancefb/corridor.py): `line_up()` (the every-frame fix), `moves_not_on_video()`, and `check_move()` for a move with an extra stop in it (lesson 10).
+- dancefb/corridor.py (not in the public copy): `line_up()` (the every-frame fix), `moves_not_on_video()`, and `check_move()` for a move with an extra stop in it (lesson 10).
 - [dancefb/tempo.py](../../dancefb/tempo.py): `beat_seconds()`.
-- [tests/test_pairing.py](../../tests/test_pairing.py): one test per idea in this lesson.
+- tests/test_pairing.py (not in the public copy): one test per idea in this lesson.
 
 ## Try it
 
@@ -131,7 +133,7 @@ And one thing cannot be judged yet. With the new pairing under the *original's* 
 .venv\Scripts\python.exe docs\lessons\try\lesson09.py
 ```
 
-Change `NOT_HELD` in [the script](try/lesson09.py) to another pose. Not every choice makes the original lose a pose. Which ones do, and what do they have in common?
+Change `NOT_HELD` in the script (not in the public copy) to another pose. Not every choice makes the original lose a pose. Which ones do, and what do they have in common?
 
 The four graders in the table are `base`, `paired`, `corridor1` and `corridor`:
 

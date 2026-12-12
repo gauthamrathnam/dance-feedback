@@ -1,5 +1,7 @@
 # Lesson 8: Judging every limb (the corridor grader, version 1)
 
+> **Note, 11 December 2026.** The every-limb grader and the second way of pairing in this lesson were dropped (report, Section V-A) and their code was removed from the project. The lesson stays as a record of what was tried; its try-it script is gone.
+
 **In one sentence.** The new grader keeps everything the original does well and replaces its one averaged position number with three checks on every limb, and its first result is a warning as much as a success.
 
 ## Why it matters for a dance
@@ -63,8 +65,8 @@ So **one margin for every limb is wrong**. 35° is loose for a leg and far too t
 
 ## Where it is in the code
 
-- [dancefb/corridor.py](../../dancefb/corridor.py): about 200 lines. `check_position()` runs the three checks. `compare()` calls the original grader and replaces the position verdict.
-- [docs/specs/2026-12-10-corridor-grading.md](../specs/2026-12-10-corridor-grading.md): the design and the reasons.
+- dancefb/corridor.py (not in the public copy): about 200 lines. `check_position()` runs the three checks. `compare()` calls the original grader and replaces the position verdict.
+- docs/specs/2026-12-10-corridor-grading.md (not in the public copy): the design and the reasons.
 - [tests/test_stress.py](../../tests/test_stress.py): holds it to "never worse than the base, never worse than itself".
 
 ## Try it
@@ -75,7 +77,7 @@ The same planted mistake, judged by both graders:
 .venv\Scripts\python.exe docs\lessons\try\lesson08.py
 ```
 
-Change `WHERE` to `"on the way"` in [the script](try/lesson08.py) to plant a wrong path.
+Change `WHERE` to `"on the way"` in the script (not in the public copy) to plant a wrong path.
 
 The scorecard:
 

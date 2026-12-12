@@ -19,16 +19,6 @@
     95,
     97
    ]
-  },
-  "corridor": {
-   "mistake": [
-    185,
-    189
-   ],
-   "harmless": [
-    96,
-    97
-   ]
   }
  },
  "planted_by_kind": {
@@ -227,104 +217,6 @@
     2,
     3
    ]
-  },
-  "corridor": {
-   "harmless: different build": [
-    3,
-    3
-   ],
-   "harmless: different frame rate": [
-    2,
-    2
-   ],
-   "harmless: different size and place": [
-    2,
-    2
-   ],
-   "harmless: hidden joint": [
-    2,
-    2
-   ],
-   "harmless: limb goes 90% of the way": [
-    11,
-    11
-   ],
-   "harmless: limb off at the end pose": [
-    22,
-    22
-   ],
-   "harmless: limb takes a wrong path": [
-    22,
-    22
-   ],
-   "harmless: loose timing": [
-    3,
-    3
-   ],
-   "harmless: mirror image": [
-    1,
-    1
-   ],
-   "harmless: moves early": [
-    5,
-    5
-   ],
-   "harmless: moves late": [
-    5,
-    5
-   ],
-   "harmless: own style": [
-    3,
-    3
-   ],
-   "harmless: pose not held": [
-    13,
-    14
-   ],
-   "harmless: same video": [
-    1,
-    1
-   ],
-   "harmless: shaky keypoints": [
-    1,
-    1
-   ],
-   "mistake: limb goes a quarter of the way": [
-    11,
-    11
-   ],
-   "mistake: limb never moves": [
-    11,
-    11
-   ],
-   "mistake: limb off at the end pose": [
-    66,
-    66
-   ],
-   "mistake: limb takes a wrong path": [
-    65,
-    66
-   ],
-   "mistake: move skipped": [
-    13,
-    14
-   ],
-   "mistake: moves early": [
-    4,
-    5
-   ],
-   "mistake: moves late": [
-    10,
-    10
-   ],
-   "mistake: moves repeated": [
-    3,
-    3
-   ],
-   "mistake: other side": [
-    2,
-    3
-   ]
   }
  },
  "curve_end_pose": {
@@ -395,40 +287,6 @@
     21,
     22
    ]
-  },
-  "corridor": {
-   "10": [
-    0,
-    22
-   ],
-   "20": [
-    7,
-    22
-   ],
-   "30": [
-    8,
-    22
-   ],
-   "40": [
-    22,
-    22
-   ],
-   "50": [
-    22,
-    22
-   ],
-   "60": [
-    22,
-    22
-   ],
-   "75": [
-    22,
-    22
-   ],
-   "90": [
-    22,
-    22
-   ]
   }
  },
  "real": {
@@ -446,14 +304,6 @@
     "late": 0,
     "early": 2,
     "wrong": 1,
-    "missing": 0,
-    "added": 0
-   },
-   "corridor": {
-    "correct": 11,
-    "late": 0,
-    "early": 1,
-    "wrong": 4,
     "missing": 0,
     "added": 0
    }
@@ -474,39 +324,23 @@
     "wrong": 1,
     "missing": 0,
     "added": 0
-   },
-   "corridor": {
-    "correct": 10,
-    "late": 1,
-    "early": 0,
-    "wrong": 5,
-    "missing": 0,
-    "added": 0
    }
   },
   "L1": {
    "living": {
-    "correct": 12,
+    "correct": 11,
     "late": 3,
     "early": 0,
     "wrong": 2,
-    "missing": 0,
+    "missing": 1,
     "added": 1
    },
    "onelimb": {
     "correct": 8,
     "late": 3,
     "early": 0,
-    "wrong": 6,
-    "missing": 0,
-    "added": 1
-   },
-   "corridor": {
-    "correct": 3,
-    "late": 1,
-    "early": 0,
-    "wrong": 13,
-    "missing": 0,
+    "wrong": 5,
+    "missing": 1,
     "added": 1
    }
   },
@@ -522,96 +356,63 @@
    "onelimb": {
     "correct": 7,
     "late": 1,
-    "early": 2,
-    "wrong": 5,
+    "early": 1,
+    "wrong": 6,
     "missing": 1,
     "added": 0
-   },
-   "corridor": {
-    "correct": 3,
-    "late": 0,
-    "early": 1,
-    "wrong": 10,
-    "missing": 1,
-    "added": 0,
-    "not filmed": 1
    }
   },
   "L3": {
    "living": {
-    "correct": 0,
+    "correct": 3,
     "late": 4,
-    "early": 4,
+    "early": 1,
     "wrong": 7,
     "missing": 3,
     "added": 2
    },
    "onelimb": {
-    "correct": 0,
-    "late": 2,
-    "early": 2,
-    "wrong": 11,
+    "correct": 2,
+    "late": 1,
+    "early": 0,
+    "wrong": 12,
     "missing": 3,
     "added": 2
-   },
-   "corridor": {
-    "correct": 0,
-    "late": 0,
-    "early": 1,
-    "wrong": 17,
-    "missing": 1,
-    "added": 3
    }
   },
   "L4": {
    "living": {
-    "correct": 7,
-    "late": 6,
-    "early": 2,
+    "correct": 3,
+    "late": 3,
+    "early": 9,
     "wrong": 0,
     "missing": 1,
     "added": 0
    },
    "onelimb": {
-    "correct": 5,
-    "late": 6,
-    "early": 2,
-    "wrong": 2,
-    "missing": 1,
-    "added": 0
-   },
-   "corridor": {
-    "correct": 2,
+    "correct": 3,
     "late": 3,
-    "early": 2,
-    "wrong": 8,
+    "early": 7,
+    "wrong": 2,
     "missing": 1,
     "added": 0
    }
   },
   "L5": {
    "living": {
-    "correct": 9,
-    "late": 4,
-    "early": 0,
+    "correct": 1,
+    "late": 0,
+    "early": 12,
     "wrong": 3,
     "missing": 2,
     "added": 2
    },
    "onelimb": {
-    "correct": 8,
-    "late": 4,
-    "early": 0,
-    "wrong": 4,
+    "correct": 1,
+    "late": 0,
+    "early": 9,
+    "wrong": 6,
     "missing": 2,
-    "added": 2
-   },
-   "corridor": {
-    "correct": 0,
-    "late": 3,
-    "early": 1,
-    "wrong": 13,
-    "missing": 1,
     "added": 2
    }
   }

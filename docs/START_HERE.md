@@ -22,7 +22,7 @@ Do the [lessons](lessons/README.md) in order. Twelve so far, 10 to 15 minutes ea
 | [DECISIONS.md](DECISIONS.md) | Every design decision: who made it, what the alternatives were, what the evidence was. Also the decisions that are still open and are yours to make | Before changing your mind about something, and to see what is waiting on you |
 | [GLOSSARY.md](GLOSSARY.md) | Every term used in the project, in one or two sentences | When a word is unfamiliar |
 | [LABELLING.md](LABELLING.md) | How to do the blind judging | When you sit down to judge |
-| [specs/](specs/) | Designs for things about to be built, written before the code | To check a plan before it is built |
+| specs/ (not in the public copy) | Designs for things about to be built, written before the code | To check a plan before it is built |
 
 ## The rules the work follows
 
@@ -39,8 +39,7 @@ dance-feedback/
   baseline/        the original project, frozen (code, stored results, old review pages)
   dancefb/         the living code
     compare.py       the original grader (an exact copy of the frozen one)
-    corridor.py      the new grader: the original, with position judged limb by limb
-    pairing.py       the new way of finding when the learner is in each pose
+    onelimb.py       the final grader: the original, plus a check on each limb
     tempo.py         how long one beat of the music is
     tracks.py        a video reduced to numbers
     dances.py        which videos belong to which dance
@@ -69,9 +68,9 @@ All from the project folder, in PowerShell.
 Grade all five learners and print their feedback.
 
 ```powershell
-.venv\Scripts\python.exe tools\stress_test.py dance1 --grader corridor
+.venv\Scripts\python.exe tools\stress_test.py dance1 --grader onelimb
 ```
-Score a grader on planted mistakes. The graders are `base` (frozen original), `living` (the original in the living code) and `corridor` (the new one). Two more, `paired` and `corridor1`, exist to measure one change at a time (lesson 9).
+Score a grader on planted mistakes. The graders are `base` (frozen original), `living` (the original in the living code) and `onelimb` (the final one). The every-limb grader of lessons 8 to 10 was dropped and its code removed.
 
 ```powershell
 .venv\Scripts\python.exe tools\tempo.py dance1

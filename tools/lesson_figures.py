@@ -160,63 +160,6 @@ def main():
     ax.tick_params(axis="y", length=0)
     save(fig, "05_scorecard_base.png")
 
-    # 6. The base and the corridor grader side by side on planted mistakes
-    new = json.loads((ROOT / "tests" / "golden" / "stress_dance1_corridor.json").read_text())
-    names = [name for name, _, _ in rows]
-    fig, ax = plt.subplots(figsize=(8.6, 5.0))
-    y = np.arange(len(names)) * 1.0
-    for offset, source, colour, label in ((0.19, card, BLUE, "original (frozen base)"), (-0.19, new, ORANGE, "corridor (every limb, new pairing)")):
-        got = [source["by_kind"][f"mistake: {name}"] for name in names]
-        ax.barh(y + offset, [100 * right / n for right, n in got], height=0.34, color=colour, label=label)
-        for yy, (right, n) in zip(y + offset, got):
-            ax.text(100 * right / n + 1.5, yy, f"{right} of {n}", va="center", fontsize=8, color=INK)
-    ax.set_yticks(y); ax.set_yticklabels(names); ax.set_xlim(0, 118); ax.set_xticks([0, 25, 50, 75, 100])
-    ax.set_xlabel("planted mistakes flagged correctly (%)")
-    ax.set_title(f"Planted mistakes caught, dance 1: original {card['total']['mistake'][0]}, corridor {new['total']['mistake'][0]}, of {new['total']['mistake'][1]}")
-    ax.xaxis.grid(True, color=GRID); ax.set_axisbelow(True)
-    ax.legend(frameon=False, loc="upper center", ncol=2, bbox_to_anchor=(0.5, -0.13))     # under the axis, clear of every bar
-    for side in ("top", "right", "left"):
-        ax.spines[side].set_visible(False)
-    ax.tick_params(axis="y", length=0)
-    save(fig, "06_base_and_corridor.png")
-
-    # 7. A pose with no stop: found as a dip in "how far is she from this pose"
-    from dancefb import pairing  # noqa: E402
-    not_held, lost = 5, 4                                       # the fake learner does not hold pose 5; the original then loses pose 4
-    keypoints, times = synth.passed_through(ref.keypoints, ref.times, holds, not_held)
-    F = dc.Dancer(keypoints, times)
-    stops = [T for T in dc.learner_stops(F)[1:]]
-    target, before = R.pose(holds[lost]), R.pose(holds[lost - 1])
-    curve = dc.difference_to_every_frame(target, F, *dc.focus_of(before, target)[:2])
-    dips = [(T, d) for T, d in pairing.pass_throughs(curve, F, holds[lost]) if abs(T - holds[lost]) < 0.3]
-    lo, hi = holds[lost] - 1.0, holds[lost] + 1.1
-    m = (F.t >= lo) & (F.t <= hi)
-    fig, (a, b) = plt.subplots(2, 1, figsize=(8.6, 5.2), sharex=True, gridspec_kw={"hspace": 0.32})
-    a.plot(F.t[m], F.speed[m], color=BLUE, linewidth=2)
-    inside = [T for T in stops if lo <= T <= hi]
-    a.scatter(inside, [F.speed[F.index(T)] for T in inside], s=46, color=BLUE, edgecolor="white", linewidth=1.5, zorder=3)
-    for T in inside:
-        a.annotate(f"stop {T:.2f} s", (T, F.speed[F.index(T)]), textcoords="offset points", xytext=(0, -15), ha="center", fontsize=8, color=INK)
-    a.set_ylim(-0.45, None)
-    a.set_title("How fast the fake learner's whole body moves: its dips are her stops")
-    a.set_ylabel("torso lengths a second")
-    b.plot(F.t[m], curve[m], color=ORANGE, linewidth=2)
-    b.axhline(dc.T_POSE, color=AXIS, linewidth=1, linestyle=(0, (4, 3)))
-    b.text(hi, dc.T_POSE + 1.5, f"{dc.T_POSE:.0f} deg: further than this is not the pose", ha="right", fontsize=8, color=SOFT)
-    for T, d in dips:
-        b.scatter([T], [d], s=46, color=ORANGE, edgecolor="white", linewidth=1.5, zorder=3)
-        b.annotate(f"passes through pose {lost}\nat {T:.2f} s, {d:.0f} deg from it", (T, d), textcoords="offset points", xytext=(34, 22), ha="left",
-                   fontsize=8, color=INK, arrowprops={"arrowstyle": "-", "color": AXIS})
-    for T in inside:
-        b.axvline(T, color=GRID, linewidth=1, zorder=0)
-        a.axvline(T, color=GRID, linewidth=1, zorder=0)
-    b.set_title(f"How far she is from your pose {lost}, frame by frame: its dip is a pass-through")
-    b.set_ylabel("degrees"); b.set_xlabel("seconds into the fake learner's video")
-    for ax in (a, b):
-        for side in ("top", "right"):
-            ax.spines[side].set_visible(False)
-    save(fig, "07_stop_and_pass_through.png")
-
 
 if __name__ == "__main__":
     main()

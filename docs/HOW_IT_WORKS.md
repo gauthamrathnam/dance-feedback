@@ -56,6 +56,6 @@ Measured with planted mistakes ([lesson 6](lessons/06-planted-mistakes.md)). The
 | No depth | A limb pointing at the camera cannot be judged | One flat video |
 | Not yet checked against blind judgments | The only human answers so far were given with the tool's label in view | [Lesson 7](lessons/07-blind-judgments-and-agreement.md) |
 
-## What comes next
+## What came next
 
-The next grader, `corridor`, changes two steps. In step 8 every limb is judged on its own, through the whole move (`dancefb/corridor.py`, [lesson 8](lessons/08-judging-every-limb.md), design in [specs/](specs/)). In step 7 a pose can be paired with the moment the learner passes through it, not only with a stop (`dancefb/pairing.py`, [lesson 9](lessons/09-finding-the-moves-again.md)). A move with an extra stop in it is judged from where on the move's path the learner stopped ([lesson 10](lessons/10-getting-the-work-checked.md)). Together they catch 185 of the 189 planted mistakes, under either way of counting, and leave 96 of 97 harmless changes alone. It is still a candidate and not the default: with one margin for all limbs it calls most moves of every real learner wrong. Its margins have to be derived from your own takes and checked against your blind judgments first.
+A next grader, `corridor`, judged every limb on its own through the whole move and paired poses with the moments a learner passes through them ([lessons 8 to 10](lessons/08-judging-every-limb.md)). It caught 185 of the 189 planted mistakes but called most moves of every real learner wrong, so it was dropped and its code removed. The final grader is `onelimb`: the original, plus a check on each limb at the end pose ([lesson 11](lessons/11-one-limb-hiding-in-an-average.md)).

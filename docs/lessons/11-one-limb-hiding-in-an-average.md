@@ -1,5 +1,7 @@
 # Lesson 11: One limb hiding in an average
 
+> **Note, 11 December 2026.** The every-limb grader's code was removed from the project after this lesson was written. Its column in the tables below is the record from that day; `lesson11.py` now prints the original and the one-limb grader only.
+
 **In one sentence.** The original grader judges a pose by the *average* over several limbs, so your hand could be off your hip for five moves and still pass; a new grader option, `onelimb`, keeps everything the original does and adds one question per move: is any single limb far off at the pose?
 
 ## Why it matters for a dance

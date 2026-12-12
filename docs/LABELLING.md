@@ -61,7 +61,7 @@ See how any grader compares with you:
 ```
 
 ```powershell
-.venv\Scripts\python.exe tools\score_labels.py dance1 --grader corridor
+.venv\Scripts\python.exe tools\score_labels.py dance1 --grader onelimb
 ```
 
 ## If the clips need to be made again

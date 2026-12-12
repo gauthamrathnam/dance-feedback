@@ -23,7 +23,7 @@ Read them in order. Each builds on the one before.
 | 5 | [A base you can go back to](05-a-base-you-can-go-back-to.md) | how a change is checked and undone |
 | 6 | [Planted mistakes](06-planted-mistakes.md) | what the original grader cannot see, and why |
 | 7 | [Blind judgments and agreement](07-blind-judgments-and-agreement.md) | how "the tool is right" is proved |
-| 8 | [Judging every limb](08-judging-every-limb.md) | what the new grader checks, what it gained, and why it is not accepted yet |
+| 8 | [Judging every limb](08-judging-every-limb.md) | what the every-limb grader checked, what it gained, and why it was dropped (its code was later removed) |
 | 9 | [Finding the moves again, and correcting the ruler](09-finding-the-moves-again.md) | poses that are passed through, three ideas that were measured and thrown away, and what to do when the measuring stick itself is wrong |
 | 10 | [Getting the work checked](10-getting-the-work-checked.md) | what a second reviewer found, why a number that went up had really gone down, and how to tell a pause from a limb in the wrong place |
 | 11 | [One limb hiding in an average](11-one-limb-hiding-in-an-average.md) | why a hand off the hip passed, the `onelimb` grader option, and a bug that hid limbs when the dancer walks to the phone |

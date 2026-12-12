@@ -1,7 +1,7 @@
 """report_figures.py: draw the figures of the final report from saved results.
 
 Usage (from the project folder)
-    .venv\\Scripts\\python.exe tools\\stress_test.py dance1 --grader living      (and onelimb, corridor) first, if out/stress is empty
+    .venv\\Scripts\\python.exe tools\\stress_test.py dance1 --grader living      (and onelimb) first, if out/stress is empty
     .venv\\Scripts\\python.exe tools\\report_figures.py
 
 Writes PNG files to report/figures/ and the numbers behind them to report/figures/numbers.json.
@@ -26,7 +26,7 @@ from dancefb.tracks import ROOT, load_track  # noqa: E402
 
 OUT = ROOT / "report" / "figures"
 INK, SOFT, GRID = "#191919", "#555555", "#e3e3e3"
-GRADERS = [("living", "Original", "#257de0"), ("onelimb", "One-limb", "#f47230"), ("corridor", "Every-limb", "#00b894")]
+GRADERS = [("living", "Original", "#257de0"), ("onelimb", "One-limb", "#f47230")]
 plt.rcParams.update({"font.family": ["Times New Roman", "DejaVu Serif"], "font.size": 8, "text.color": INK, "axes.labelcolor": INK,
                      "xtick.color": SOFT, "ytick.color": SOFT, "axes.edgecolor": SOFT, "figure.dpi": 300, "savefig.bbox": "tight",
                      "savefig.facecolor": "white", "axes.spines.top": False, "axes.spines.right": False, "legend.frameon": False})
@@ -64,10 +64,10 @@ def families(numbers):
     h = 0.26
     for j, (g, label, colour) in enumerate(GRADERS):
         share = [100 * cards[g]["by_kind"][k][0] / cards[g]["by_kind"][k][1] for k in kinds]
-        ax.barh(np.arange(len(kinds)) + (1 - j) * h, share, h * 0.9, color=colour, label=f"{label} ({cards[g]['total']['mistake'][0]}/{cards[g]['total']['mistake'][1]})")
+        ax.barh(np.arange(len(kinds)) + (0.5 - j) * h, share, h * 0.9, color=colour, label=f"{label} ({cards[g]['total']['mistake'][0]}/{cards[g]['total']['mistake'][1]})")
     ax.set_yticks(range(len(kinds))); ax.set_yticklabels([f"{k[9:]} (n={cards['living']['by_kind'][k][1]})" for k in kinds])
     ax.set_xlabel("Planted mistakes caught (%)"); ax.set_xlim(0, 100); ax.xaxis.grid(True, color=GRID); ax.set_axisbelow(True)
-    ax.legend(loc="upper center", bbox_to_anchor=(0.3, -0.16), ncol=3, fontsize=7, handlelength=1, columnspacing=1)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.3, -0.16), ncol=2, fontsize=7, handlelength=1, columnspacing=1)
     fig.savefig(OUT / "fig2_families.png"); plt.close(fig)
     numbers["planted"] = {g: cards[g]["total"] for g, _, _ in GRADERS}
     numbers["planted_by_kind"] = {g: cards[g]["by_kind"] for g, _, _ in GRADERS}
@@ -111,11 +111,11 @@ def real(numbers):
     fig, ax = plt.subplots(figsize=(W, 1.9))
     for j, (g, label, colour) in enumerate(GRADERS):
         wrong = [table[v][g]["wrong"] - table[v][g]["added"] for v in table]
-        ax.bar(np.arange(len(table)) + (j - 1) * 0.27, wrong, 0.25, color=colour, label=label)
-        for x, v in zip(np.arange(len(table)) + (j - 1) * 0.27, wrong):
+        ax.bar(np.arange(len(table)) + (j - 0.5) * 0.27, wrong, 0.25, color=colour, label=label)
+        for x, v in zip(np.arange(len(table)) + (j - 0.5) * 0.27, wrong):
             ax.text(x, v + 0.3, str(v), ha="center", fontsize=6)
     ax.set_xticks(range(len(table))); ax.set_xticklabels(list(table)); ax.set_ylabel("Moves called wrong (of 16)"); ax.set_ylim(0, 18)
-    ax.yaxis.grid(True, color=GRID); ax.set_axisbelow(True); ax.legend(fontsize=7, ncol=3, loc="upper left")
+    ax.yaxis.grid(True, color=GRID); ax.set_axisbelow(True); ax.legend(fontsize=7, ncol=2, loc="upper left")
     fig.savefig(OUT / "fig4_real.png"); plt.close(fig)
     fig, ax = plt.subplots(figsize=(W, 1.8))
     names = [n.replace("upper arm", "up. arm") for n in compare.LIMB_NAMES]

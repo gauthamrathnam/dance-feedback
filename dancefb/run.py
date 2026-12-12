@@ -14,7 +14,6 @@ how the regression tests compare the two.
 """
 import importlib.util
 import json
-import types
 
 from .tracks import ROOT
 
@@ -27,34 +26,27 @@ def load_baseline():
     return module
 
 
-GRADERS = ["living", "base", "corridor", "onelimb", "paired", "corridor1"]
+GRADERS = ["living", "base", "onelimb"]
 
 
 def grader(name):
     """The comparison module for a grader's name.
 
+    onelimb    dancefb/onelimb.py: the original, plus "is any one limb far off at the pose?" (the final grader)
     living     dancefb/compare.py, the original grader as it stands in the living code
     base       baseline/code/dance_compare.py, the frozen original
-    corridor   dancefb/corridor.py: position judged limb by limb, with the version 2 pairing (pairing.py)
-    onelimb    dancefb/onelimb.py: the original, plus "is any one limb far off at the pose?"
 
-    Two more exist only to measure one change at a time:
-    paired     the original's checks with the version 2 pairing
-    corridor1  the limb-by-limb checks, as they are today, with the original's pairing
-               (NOT the corridor grader as first built: its checks have changed since)
+    A third grader, which judged every limb through the whole move, was tried and dropped
+    (report, Section V-A); its code was removed on 11 December 2026.
     """
     if name == "base":
         return load_baseline()
-    from . import compare, corridor, onelimb, pairing
+    from . import compare, onelimb
     if name == "onelimb":
         return onelimb
     if name == "living":
         return compare
-    if name == "corridor":
-        return corridor
-    source, grade = (compare, lambda *a: compare.compare(*a, find=pairing.find_poses)) if name == "paired" else \
-                    (corridor, lambda *a: corridor.compare(*a, find=None))
-    return types.SimpleNamespace(**{**vars(source), "compare": grade})
+    raise ValueError(f"unknown grader {name!r}: use one of {GRADERS}")
 
 
 def music_offset(dc, ref, lrn):
@@ -109,7 +101,4 @@ def counts(result):
     rows = result["rows"]
     out = {label: sum(r["label"] == label for r in rows) for label in ("correct", "late", "early", "wrong", "missing")}
     out["added"] = sum(r["ref"] is None for r in rows)
-    not_filmed = sum(r["label"] == "not filmed" for r in rows)
-    if not_filmed:                                             # a label only corridor.py gives; left out when there is none
-        out["not filmed"] = not_filmed
     return out

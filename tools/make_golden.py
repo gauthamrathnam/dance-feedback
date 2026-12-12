@@ -24,7 +24,7 @@ def main():
     GOLDEN.mkdir(parents=True, exist_ok=True)
     dance = load_dance("dance1")
     if "--stress" in sys.argv:
-        for name in ("base", "corridor"):
+        for name in ("base",):
             dc = run.grader(name)
             rows = stress.run_cases(dc, dance.reference_track(), dc.read_marks(dance.marks_path()), dance.reference_camera)
             card = stress.scorecard(rows)

@@ -59,15 +59,14 @@ To try other videos, put any of the files from `data\videos\` in the trainee fol
 5. **Matching**: dynamic programming pairs the learner's stops with the reference's poses.
 6. **Grading**: each paired move is checked for position and timing.
 
-Three graders share steps 1 to 5 and differ in step 6:
+Two graders share steps 1 to 5 and differ in step 6. The one-limb grader is the final one; the original is where it started, kept for comparison:
 
 | Name | Flag | Position is wrong when |
 |---|---|---|
 | Original | `--grader living` | the weighted average over limbs is more than 35° off |
 | One-limb | `--grader onelimb` | as the original, or any one clearly seen limb is more than 50° off at the pose |
-| Every-limb | `--grader corridor` | any limb fails to make the move, ends more than 35° off, or leaves a 35° corridor on the way |
 
-`tools\grade_folder.py` takes the one-limb grader (its default) or the original. `tools\demo.py` runs all three unless you name one. `tools\stress_test.py` scores the one you name.
+`tools\grade_folder.py` takes the one-limb grader (its default) or the original. `tools\demo.py` runs both unless you name one. `tools\stress_test.py` scores the one you name.
 
 ## Results in brief
 
@@ -77,9 +76,8 @@ Three graders share steps 1 to 5 and differ in step 6:
 |---|---|---|
 | Original | 67 of 189 | 95 of 97 |
 | One-limb | 128 of 189 | 95 of 97 |
-| Every-limb | 185 of 189 | 96 of 97 |
 
-On real dancers the every-limb grader over-flags (8 to 14 of 16 moves per learner), so the report compares the original and the one-limb grader, and the one-limb grader is the final one. On three validation videos judged blind by the choreographer (48 moves), the graders agreed with those verdicts on 16 (original) and 22 (one-limb) moves; after one timing fix, on 34 and 36. Details, figures and limitations are in the report.
+A third grader that judged every limb through the whole move caught 185 of the 189 planted mistakes but called 8 to 14 of 16 moves wrong for every real learner, so it was dropped; its code is not included. On three validation videos judged blind by the choreographer (48 moves), the graders agreed with those verdicts on 16 (original) and 22 (one-limb) moves; after one timing fix, on 34 and 36. Details, figures and limitations are in the report.
 
 ## Set up
 
@@ -115,7 +113,7 @@ Both commands also need `torch`, `transformers` and `pillow` for the pose step (
 
 ## Reproduce the report's numbers
 
-Grade the choreographer's two later takes with all three graders:
+Grade the choreographer's two later takes with both graders:
 
 ```powershell
 .venv\Scripts\python.exe tools\demo.py
@@ -133,7 +131,7 @@ Run the tests:
 .venv\Scripts\python.exe -m pytest -q
 ```
 
-Redraw the other figures and `report\figures\numbers.json` (run `stress_test.py` for `living`, `onelimb` and `corridor` first; the learners' tracks are not in this copy, so their counts are kept as stored):
+Redraw the other figures and `report\figures\numbers.json` (run `stress_test.py` for `living` and `onelimb` first; the learners' tracks are not in this copy, so their counts are kept as stored):
 
 ```powershell
 .venv\Scripts\python.exe tools\report_figures.py
@@ -155,7 +153,7 @@ python baseline\code\pose_test.py my_video.mov
 
 | Folder | Holds |
 |---|---|
-| `dancefb/` | the library: `compare.py` (original grader), `onelimb.py`, `corridor.py`, `pairing.py`, `synth.py` and `stress.py` (planted cases and their scoring) |
+| `dancefb/` | the library: `onelimb.py` (the final grader), `compare.py` (the original grader it builds on), `synth.py` and `stress.py` (planted cases and their scoring) |
 | `tools/` | command-line scripts |
 | `tests/` | the test suite |
 | `baseline/code/` | the first version of the tool, frozen, including the pose-extraction script |

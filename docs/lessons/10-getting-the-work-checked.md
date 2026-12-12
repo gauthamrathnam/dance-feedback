@@ -1,5 +1,7 @@
 # Lesson 10: Getting the work checked
 
+> **Note, 11 December 2026.** The every-limb grader and the second way of pairing in this lesson were dropped (report, Section V-A) and their code was removed from the project. The lesson stays as a record of what was tried; its try-it script is gone.
+
 **In one sentence.** A second reviewer, given the code and not my conclusions, found two ways to break the new pairing, a hole in the measuring stick, and that the number I was proudest of had gone *down* by the fairest way of counting.
 
 ## Why it matters for a dance
@@ -128,11 +130,11 @@ The four planted mistakes still missed: one early move the original also misses,
 
 ## Where it is in the code
 
-- [dancefb/corridor.py](../../dancefb/corridor.py): `where_on_the_way()` finds the moment of your move that looks most like her. `check_move()` decides between "pause" and "off the path". `feedback_text()` lists moves that were not filmed apart.
-- [dancefb/pairing.py](../../dancefb/pairing.py): rules 3 and 4 at the top of the file, and the `assert` at the end of `find_poses()`.
+- dancefb/corridor.py (not in the public copy): `where_on_the_way()` finds the moment of your move that looks most like her. `check_move()` decides between "pause" and "off the path". `feedback_text()` lists moves that were not filmed apart.
+- dancefb/pairing.py (not in the public copy): rules 3 and 4 at the top of the file, and the `assert` at the end of `find_poses()`.
 - [dancefb/stress.py](../../dancefb/stress.py): `check()` now goes through every move of the dance, and `run_cases()` treats a crash as a failed case.
 - [dancefb/synth.py](../../dancefb/synth.py): `paused()`, the new family.
-- [tests/test_pairing.py](../../tests/test_pairing.py) and [tests/test_synth.py](../../tests/test_synth.py): each finding above has a test with the finding in its name or its first line.
+- tests/test_pairing.py (not in the public copy) and [tests/test_synth.py](../../tests/test_synth.py): each finding above has a test with the finding in its name or its first line.
 
 ## Try it
 
@@ -140,7 +142,7 @@ The four planted mistakes still missed: one early move the original also misses,
 .venv\Scripts\python.exe docs\lessons\try\lesson10.py
 ```
 
-Open [the script](try/lesson10.py) and change `MOVE` to 6, then to 8. With 8, learner B makes no extra stop at all. Why might a leg swing not make the whole body pause? Then set `DEGREES` to 30 and see which side of the margin she lands on.
+Open the script (not in the public copy) and change `MOVE` to 6, then to 8. With 8, learner B makes no extra stop at all. Why might a leg swing not make the whole body pause? Then set `DEGREES` to 30 and see which side of the margin she lands on.
 
 Both ways of counting, for any grader:
 

@@ -1,4 +1,4 @@
-"""demo.py: grade the choreographer's two later takes with all three graders and print the feedback.
+"""demo.py: grade the choreographer's two later takes with both graders (original and one-limb) and print the feedback.
 
 Usage (from the project folder)
     .venv\\Scripts\\python.exe tools\\demo.py
@@ -16,13 +16,13 @@ from dancefb import run  # noqa: E402
 from dancefb.dances import load_dance  # noqa: E402
 from dancefb.tracks import load_track  # noqa: E402
 
-NAMES = {"living": "original", "onelimb": "one-limb", "corridor": "every-limb"}
+NAMES = {"living": "original", "onelimb": "one-limb"}
 
 
 def main():
     ap = argparse.ArgumentParser(description="Grade a take of dance 1 against the reference.")
     ap.add_argument("takes", nargs="*", default=["IMG_1540", "IMG_1541"], help="track names in data/tracks")
-    ap.add_argument("--grader", choices=list(NAMES), help="one grader only (default: all three)")
+    ap.add_argument("--grader", choices=list(NAMES), help="one grader only (default: both)")
     ap.add_argument("--details", action="store_true", help="print the full feedback text, not only the table")
     args = ap.parse_args()
     dance = load_dance("dance1"); ref = dance.reference_track()

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Side-by-side check, all dancers</title>
-<meta name="claude:search" content="A split-video viewer for a short dance: the reference video on the left and a dancer's video on the right, lined up by the music. Under the videos a strip of 16 move cards scrolls sideways, each with the label from two graders, the original and the every-limb grader; clicking a card plays both videos through that move and stops at its end. Speed, repeat and a body-part highlight can be changed, and seven dancer videos can be switched between. The graders' labels can be hidden so each move is judged by eye first.">
+<meta name="claude:search" content="A split-video viewer for a short dance: the reference video on the left and a dancer's video on the right, lined up by the music. Under the videos a strip of 16 move cards scrolls sideways, each with the label from two graders, the original and the one-limb grader; clicking a card plays both videos through that move and stops at its end. Speed, repeat and a body-part highlight can be changed, and seven dancer videos can be switched between. The graders' labels can be hidden so each move is judged by eye first.">
 <style>
 /* Layout: one screen. Header, the two videos side by side (sized from the window's height), controls, then a strip of move cards that scrolls sideways. */
 :root{--bg:#fafaf7;--fg:#1c1c1a;--mut:#6b6b66;--line:#d9d8d2;--acc:#1f6feb;--card:#fff;
@@ -78,9 +78,8 @@ label{display:flex;gap:5px;align-items:center;color:var(--mut)}
   <span>Click a move to play it. Playback starts a quarter second early and stops on the move's end pose in each video. Left and right arrow keys step through the moves.</span>
   <span><span class="sw" style="background:var(--fg)"></span>dark top edge: the graders disagree</span>
   <span><span class="sw" style="background:#ffe100"></span>original grader says watch</span>
-  <span><span class="sw" style="background:#ff4fa0"></span>limb the every-limb grader names</span>
   <span><span class="sw" style="background:#00d5ff"></span>limb the one-limb grader names</span>
-  <span>Blue glow: the move being danced right now.</span> <span>Videos are lined up by the music alone. Sound is the reference's. The every-limb grader still over-flags real dancers.</span>
+  <span>Blue glow: the move being danced right now.</span> <span>Videos are lined up by the music alone. Sound is the reference's.</span>
 </div>
 </main><script>
 const $=id=>document.getElementById(id),a=$('a'),b=$('b'),PAD=0.25;
@@ -92,7 +91,7 @@ const tally=c=>['correct','late','early','wrong','missing'].map(l=>[l,c[l]-(l===
 const open=()=>!!reveal[V.name];
 function tabs(){$('tabs').innerHTML=D.videos.map((v,i)=>`<button type="button" role="tab" aria-selected="${v===V}" data-i="${i}">${v.name}</button>`).join('')}
 function summary(){const lag=Math.abs(V.lag)<0.005?'on the music overall':Math.abs(V.lag).toFixed(2)+' s '+(V.lag>0?'behind':'ahead of')+' the music overall';
- $('sum').innerHTML=open()?`Original: <b>${tally(V.counts.living)}</b> · One limb: <b>${tally(V.counts.onelimb)}</b> · Every limb: <b>${tally(V.counts.corridor)}</b> · ${lag}`:'Labels hidden. Judge each move by eye, then tick <b>show graders\' labels</b>.'}
+ $('sum').innerHTML=open()?`Original: <b>${tally(V.counts.living)}</b> · One limb: <b>${tally(V.counts.onelimb)}</b> · ${lag}`:'Labels hidden. Judge each move by eye, then tick <b>show graders\' labels</b>.'}
 function choose(i){stop();V=D.videos[i];cur=-1;if(!(V.name in reveal))reveal[V.name]=!V.blind;load(b,V.file);$('who').textContent=V.name+(V.mirror?' (mirrored to match)':'');
  b.parentElement.classList.toggle('mirror',V.mirror);$('show').checked=open();tabs();summary();render();$('rows').scrollLeft=0}
 function shown(){return [...document.querySelectorAll('#rows .card')].map(c=>+c.dataset.k)}
@@ -109,7 +108,7 @@ function draw(x,r,f,js,colour,width){if(!js||!js.length)return;x.strokeStyle=col
  js.forEach(j=>{x.beginPath();x.arc(f[j][0]*r.width,f[j][1]*r.height,width+3,0,7);x.lineWidth=2.5;x.stroke()})}
 function over(cv,vid,T,K,row,key){const r={width:cv.clientWidth,height:cv.clientHeight},dp=devicePixelRatio||1;if(cv.width!==Math.round(r.width*dp)||cv.height!==Math.round(r.height*dp)){cv.width=Math.round(r.width*dp);cv.height=Math.round(r.height*dp)}
  const x=cv.getContext('2d');x.setTransform(dp,0,0,dp,0,0);x.clearRect(0,0,r.width,r.height);if(!row||!open()||!$('hl').checked)return;
- const f=K[idx(T,vid.currentTime)];if(row.og)draw(x,r,f,row.og[key],'#ffe100',4);if(row.el)draw(x,r,f,row.el[key],'#ff4fa0',5);if(row.ol&&row.ol.label==='wrong'||row.ol&&/still off/.test(row.ol.why))draw(x,r,f,row.ol[key],'#00d5ff',3)}
+ const f=K[idx(T,vid.currentTime)];if(row.og)draw(x,r,f,row.og[key],'#ffe100',4);if(row.ol&&row.ol.label==='wrong'||row.ol&&/still off/.test(row.ol.why))draw(x,r,f,row.ol[key],'#00d5ff',3)}
 // the card of the move being danced right now (by the reference's clock) lights up blue: a flash as it starts, steady until it ends
 function live(){let k=-1;if(!a.paused&&!a.ended){const t=a.currentTime;k=V.cards.findIndex(r=>r.n!==null&&t>=r.a[0]&&t<r.a[1])}
  if(k===nowK)return;nowK=k;document.querySelectorAll('#rows .card').forEach(c=>{const on=+c.dataset.k===k;c.classList.toggle('now',on);
@@ -136,10 +135,9 @@ const lab=g=>g?g.label:'none';
 function render(){nowK=-1;const o=open(),only=o&&$('err').checked;$('err').disabled=!o;$('hl').disabled=!o;
  $('rows').innerHTML=V.cards.map((r,k)=>{
   if(!o){if(r.n===null)return '';return `<button type="button" class="card plain" data-k="${k}" aria-pressed="false"><span class="top"><b>Move ${r.n}</b></span><span class="k">ref ${r.a[0].toFixed(2)}–${r.a[1].toFixed(2)} s</span></button>`}
-  if(only&&lab(r.og)==='correct'&&lab(r.ol)==='correct'&&lab(r.el)==='correct')return '';
+  if(only&&lab(r.og)==='correct'&&lab(r.ol)==='correct')return '';
   const when=r.her?`${r.her[0].toFixed(2)}–${r.her[1].toFixed(2)} s`:'not found';
-  const other=r.og&&r.el&&r.og.span&&r.el.span&&Math.abs(r.og.span[1]-r.el.span[1])>0.05?`<span class="why">every-limb grader pairs it at ${r.el.span[0].toFixed(2)}–${r.el.span[1].toFixed(2)} s</span>`:'';
-  return `<button type="button" class="card${lab(r.og)!==lab(r.el)||lab(r.og)!==lab(r.ol)?' differ':''}" data-k="${k}" aria-pressed="false" aria-label="${r.n===null?'Extra stop':'Move '+r.n}: original ${lab(r.og)}, one limb ${lab(r.ol)}, every limb ${lab(r.el)}"><span class="top"><b>${r.n===null?'Extra stop':'Move '+r.n}</b><span class="k">${when}</span></span>${line('Original',r.og)}${line('One limb',r.ol)}${gauge(r.ol)}${line('Every limb',r.el)}${other}</button>`}).join('');mark()}
+  return `<button type="button" class="card${lab(r.og)!==lab(r.ol)?' differ':''}" data-k="${k}" aria-pressed="false" aria-label="${r.n===null?'Extra stop':'Move '+r.n}: original ${lab(r.og)}, one limb ${lab(r.ol)}"><span class="top"><b>${r.n===null?'Extra stop':'Move '+r.n}</b><span class="k">${when}</span></span>${line('Original',r.og)}${line('One limb',r.ol)}${gauge(r.ol)}</button>`}).join('');mark()}
 $('rows').addEventListener('click',e=>{const c=e.target.closest('.card');if(c)play(+c.dataset.k)});
 $('tabs').addEventListener('click',e=>{const t=e.target.closest('button');if(t)choose(+t.dataset.i)});
 $('err').onchange=render;$('stop').onclick=stop;$('whole').onclick=whole;$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);

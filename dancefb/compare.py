@@ -436,8 +436,8 @@ WINDOW = 1.0    # with the music lined up, only look this far (s) outside the re
 
 
 def compare(ref, lrn, marks, music_offset, find=None):
-    """Grade a learner. `find` may replace find_poses (see pairing.py). Left out, this is the original grader unchanged."""
-    own_pairing = find is None                                 # the every-limb grader brings its own pairing and keeps its own rule
+    """Grade a learner. `find` may replace find_poses (an experiment that has since been removed). Left out, this is the original grader unchanged."""
+    own_pairing = find is None                                 # True unless another way of pairing is passed in
     find = find or find_poses
     items, stops = reference_poses(ref, marks), learner_stops(lrn)
     if music_offset is not None:                               # ignore what happens before or after the song section
@@ -598,7 +598,7 @@ def feedback_text(res):
 
 
 COLOURS = {"correct": (62, 138, 43), "late": (0, 150, 220), "early": (0, 150, 220), "wrong": (108, 37, 214), "missing": (125, 117, 108),
-           "not filmed": (200, 196, 190)}     # BGR. "not filmed" is only ever given by corridor.py
+           "not filmed": (200, 196, 190)}     # BGR. "not filmed" came only from a grader that has since been removed
 
 
 def draw_timeline(res, path):

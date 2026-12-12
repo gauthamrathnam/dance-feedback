@@ -106,11 +106,10 @@ people = [(f"{w.id} · {w.track}", w.track, w.camera, w.id in ("L3", "L4", "L5")
          [("IMG_1540", "IMG_1540", None, False), ("IMG_1541", "IMG_1541", None, False), ("V1 · IMG_1549 (validation)", "IMG_1549", None, True)]
 for shown, name, camera, blind in people:
     lrn = load_track(name); res = {}
-    for g in ("living", "onelimb", "corridor"):
+    for g in ("living", "onelimb"):
         dc = run.grader(g)
         res[g], R, L = run.grade_pair(dc, ref, lrn, dc.read_marks(dance.marks_path()), dance.reference_camera, camera)
-    og, el = res["living"], res["corridor"]
-    assert og["reference_mirrored"] == el["reference_mirrored"] and og["learner_flipped"] == el["learner_flipped"]
+    og = res["living"]
     swap_ref, swap_her = bool(og["reference_mirrored"]), bool(og["learner_flipped"])
     music = og["music_offset"]                                   # her clock minus the reference's, by the music alone
     ends = [row["learner_span"][1] for r in res.values() for row in r["rows"] if row.get("learner_span")]
@@ -145,13 +144,13 @@ for shown, name, camera, blind in people:
     by = {g: {r["ref"]: r for r in res[g]["rows"] if r["ref"] is not None} for g in res}
     cards = []
     for n in range(1, 17):
-        og_row, ol_row, el_row = by["living"].get(n), by["onelimb"].get(n), by["corridor"].get(n)
-        base = og_row or el_row
-        span = (og_row and og_row.get("learner_span")) or (el_row and el_row.get("learner_span"))
+        og_row, ol_row = by["living"].get(n), by["onelimb"].get(n)
+        base = og_row or ol_row
+        span = (og_row and og_row.get("learner_span")) or (ol_row and ol_row.get("learner_span"))
         cards.append(dict(n=n, a=[round(x, 2) for x in base["ref_span"]], b=clip(span), her=None if span is None else [round(x, 2) for x in span],
-                          og=side(og_row, "og"), ol=side(ol_row, "ol"), el=side(el_row, "el")))
+                          og=side(og_row, "og"), ol=side(ol_row, "ol")))
     extras = []
-    for g, key in (("living", "og"), ("onelimb", "ol"), ("corridor", "el")):
+    for g, key in (("living", "og"), ("onelimb", "ol")):
         for r in res[g]["rows"]:
             if r["ref"] is not None:
                 continue
@@ -159,7 +158,7 @@ for shown, name, camera, blind in people:
             if same is None:
                 b = clip(r["learner_span"])
                 same = dict(n=None, a=[round(max(0.0, b[0] - off), 2), round(max(0.0, b[1] - off), 2)], b=b,
-                            her=[round(x, 2) for x in r["learner_span"]], og=None, ol=None, el=None)
+                            her=[round(x, 2) for x in r["learner_span"]], og=None, ol=None)
                 extras.append(same)
             same[key] = dict(label="extra", why="a stop that is not in the reference", span=same["her"], ja=[], jb=[])
     cards = sorted(cards + extras, key=lambda c: (c["a"][0], c["n"] is None))

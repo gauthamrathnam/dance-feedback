@@ -280,7 +280,7 @@ The project was a folder in Downloads (`Stats507_Final`) and a long chat. It gra
 
 **8. This documentation.** Eight lessons with runnable examples and pictures drawn from your data, a glossary, a decisions log, a one-page overview.
 
-**9. A first new grader, `corridor`.** It keeps the original's music line-up, pairing and timing, and replaces the averaged position check with three checks on every limb: did it make the move, does it end in the right place, does it stay on its path on the way. It lives beside the original. ([Lesson 8](lessons/08-judging-every-limb.md), [design](specs/2026-12-10-corridor-grading.md))
+**9. A first new grader, `corridor`.** It keeps the original's music line-up, pairing and timing, and replaces the averaged position check with three checks on every limb: did it make the move, does it end in the right place, does it stay on its path on the way. It lives beside the original. ([Lesson 8](lessons/08-judging-every-limb.md), design (not in the public copy))
 *Run:* `.venv\Scripts\python.exe tools\stress_test.py dance1 --grader corridor`
 
 ### What was found
@@ -506,3 +506,18 @@ cannot be skipped.
 **Videos added, same evening.** You said that everyone in the videos agreed to be seen and shared. The nine videos are now in the
 public copy under `data/videos/`, with the side-by-side clips from the blind judging, and the README and the report say so.
 The learners' keypoint tracks are still left out; they can be recomputed from the videos.
+
+**One grader is delivered, night of 11 December.** You said the hand-in should deliver the one-limb grader only, with the
+original as where it started, and that the every-limb grader's code should not be in the repository. Removed:
+`dancefb/corridor.py`, `dancefb/pairing.py` (the second way of pairing, which only that grader and one experiment used),
+their tests, the design note in `docs/specs/`, and the try-it scripts of lessons 8 to 10. Lessons 8 to 10 stay as a
+record, each with a note at the top. `run.grader` now knows `onelimb`, `living` and `base`. The original grader's code
+stays because the one-limb grader runs it and adds its checks on top. The beat tests moved to `tests/test_tempo.py`, and
+the stored figures of the planted cases were redrawn with two graders. The 80 remaining tests pass; the 22 that went were
+the removed grader's own. The report's Contributions now say "a one-limb grader, built on the original grader". The
+every-limb grader's numbers in the report and the README (185 of 189 planted mistakes; 8 to 14 of 16 moves called wrong
+for every real learner) can no longer be re-run from the public copy. The code is still in this project's history.
+
+**Your edits on GitHub, same night.** At 9:44 pm you changed three lines of the README on GitHub itself. Those changes
+existed only on GitHub, and laying a fresh copy over the linked folder would have wiped them, so they were copied into
+this project's README first. After any edit made on GitHub: tell Claude, or make the same edit here.
